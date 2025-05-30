@@ -71,16 +71,40 @@ void kernel_atax(int m, int n,
   int i, j;
 
 #pragma scop
-  for (i = 0; i < _PB_N; i++)
-    y[i] = 0;
-  for (i = 0; i < _PB_M; i++)
-    {
-      tmp[i] = SCALAR_VAL(0.0);
-      for (j = 0; j < _PB_N; j++)
-	tmp[i] = tmp[i] + A[i][j] * x[j];
-      for (j = 0; j < _PB_N; j++)
-	y[j] = y[j] + A[i][j] * tmp[i];
+
+// Initialisation de y
+for (int i = 0; i < _PB_N; i++)
+    y[i] = SCALAR_VAL(0.0);
+
+for (int i = 0; i < _PB_M; i++) {
+    double temp = SCALAR_VAL(0.0);
+    int j;
+
+    // Première boucle avec déroulage
+    for (j = 0; j < _PB_N - 3; j += 4) {
+        temp += A[i][j] * x[j]
+              + A[i][j+1] * x[j+1]
+              + A[i][j+2] * x[j+2]
+              + A[i][j+3] * x[j+3];
     }
+    // Traitement des éléments restants
+    for (; j < _PB_N; j++) {
+        temp += A[i][j] * x[j];
+    }
+
+    // Deuxième boucle avec déroulage et réutilisation locale
+    double t = temp; // Variable locale pour optimisation registre
+    for (j = 0; j < _PB_N - 3; j += 4) {
+        y[j]   += A[i][j] * t;
+        y[j+1] += A[i][j+1] * t;
+        y[j+2] += A[i][j+2] * t;
+        y[j+3] += A[i][j+3] * t;
+    }
+    for (; j < _PB_N; j++) {
+        y[j] += A[i][j] * t;
+    }
+}
+
 #pragma endscop
 
 }

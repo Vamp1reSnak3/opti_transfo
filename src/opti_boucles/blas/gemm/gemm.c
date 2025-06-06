@@ -86,14 +86,24 @@ void kernel_gemm(int ni, int nj, int nk,
 //B is NKxNJ
 //C is NIxNJ
 #pragma scop
-  for (i = 0; i < _PB_NI; i++) {
-    for (j = 0; j < _PB_NJ; j++)
-	C[i][j] *= beta;
-    for (k = 0; k < _PB_NK; k++) {
-       for (j = 0; j < _PB_NJ; j++)
-	  C[i][j] += alpha * A[i][k] * B[k][j];
+
+for (i = 0; i < _PB_NI; i++) {
+    // Fusion de la mise à l'échelle et de l'accumulation
+    for (j = 0; j < _PB_NJ; j++) {
+        double sum = SCALAR_VAL(0.0);
+        double* B_ptr = B[0] + j;  // Pointeur sur la colonne j de B
+
+        // Accumulation pour un élément C[i][j]
+        for (k = 0; k < _PB_NK; k++) {
+            sum += A[i][k] * (*B_ptr);
+            B_ptr += _PB_NJ;  // Passage à la ligne suivante de B (même colonne j)
+        }
+
+        // Combinaison finale en une seule opération
+        C[i][j] = alpha * sum + beta * C[i][j];
     }
-  }
+}
+
 #pragma endscop
 
 }

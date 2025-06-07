@@ -85,25 +85,44 @@ void kernel_gemm(int ni, int nj, int nk,
 //A is NIxNK
 //B is NKxNJ
 //C is NIxNJ
+
+
+//BLAS PARAMS
+//TRANSA = 'N'
+//TRANSB = 'N'
+// => Form C := alpha*A*B + beta*C,
+//A is NIxNK
+//B is NKxNJ
+//C is NIxNJ
 #pragma scop
 
-// Étape 1: Fission de la boucle en i pour séparer la multiplication par beta
-for (i = 0; i < _PB_NI; i++) {
-    for (j = 0; j < _PB_NJ; j++) {
-        C[i][j] *= beta;
+  for (i = 0; i < _PB_NI; i++) {
+    for (j = 0; j < _PB_NJ - 3; j += 4) {
+      C[i][j] = beta * C[i][j] + alpha * A[i][0] * B[0][j];
+      C[i][j+1] = beta * C[i][j+1] + alpha * A[i][0] * B[0][j+1];
+      C[i][j+2] = beta * C[i][j+2] + alpha * A[i][0] * B[0][j+2];
+      C[i][j+3] = beta * C[i][j+3] + alpha * A[i][0] * B[0][j+3];
     }
-}
-// Étape 2: Échange des boucles k et i + fusion partielle (réorganisation)
-for (k = 0; k < _PB_NK; k++) {
-    for (i = 0; i < _PB_NI; i++) {
-        double temp = alpha * A[i][k]; // Factorisation
-        for (j = 0; j < _PB_NJ; j++) {
-            C[i][j] += temp * B[k][j];
-        }
+    for (j = (_PB_NJ/4)*4; j < _PB_NJ; j++) {
+      C[i][j] = beta * C[i][j] + alpha * A[i][0] * B[0][j];
     }
-}
+
+    for (k = 1; k < _PB_NK; k++) {
+      DATA_TYPE alpha_A_ik = alpha * A[i][k];
+      for (j = 0; j < _PB_NJ - 3; j += 4) {
+        C[i][j] += alpha_A_ik * B[k][j];
+        C[i][j+1] += alpha_A_ik * B[k][j+1];
+        C[i][j+2] += alpha_A_ik * B[k][j+2];
+        C[i][j+3] += alpha_A_ik * B[k][j+3];
+      }
+      for (j = (_PB_NJ/4)*4; j < _PB_NJ; j++) {
+        C[i][j] += alpha_A_ik * B[k][j];
+      }
+    }
+  }
 
 #pragma endscop
+
 
 }
 

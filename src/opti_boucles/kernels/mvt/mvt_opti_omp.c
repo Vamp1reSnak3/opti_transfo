@@ -13,6 +13,7 @@
 #include <unistd.h>
 #include <string.h>
 #include <math.h>
+#include <omp.h>
 
 /* Include polybench common header. */
 #include <polybench.h>
@@ -24,32 +25,36 @@
 /* Array initialization. */
 static
 void init_array(int n,
-		DATA_TYPE POLYBENCH_1D(x1,N,n),
-		DATA_TYPE POLYBENCH_1D(x2,N,n),
-		DATA_TYPE POLYBENCH_1D(y_1,N,n),
-		DATA_TYPE POLYBENCH_1D(y_2,N,n),
-		DATA_TYPE POLYBENCH_2D(A,N,N,n,n))
+                DATA_TYPE POLYBENCH_1D(x1,N,n),
+                DATA_TYPE POLYBENCH_1D(x2,N,n),
+                DATA_TYPE POLYBENCH_1D(y_1,N,n),
+                DATA_TYPE POLYBENCH_1D(y_2,N,n),
+                DATA_TYPE POLYBENCH_2D(A,N,N,n,n))
 {
   int i, j;
 
-  for (i = 0; i < n; i++)
-    {
-      x1[i] = (DATA_TYPE) (i % n) / n;
-      x2[i] = (DATA_TYPE) ((i + 1) % n) / n;
-      y_1[i] = (DATA_TYPE) ((i + 3) % n) / n;
-      y_2[i] = (DATA_TYPE) ((i + 4) % n) / n;
-      for (j = 0; j < n; j++)
-	A[i][j] = (DATA_TYPE) (i*j % n) / n;
+  #pragma omp parallel for collapse(2) private(i, j)
+  for (i = 0; i < n; i++) {
+    for (j = 0; j < n; j++) {
+      A[i][j] = (DATA_TYPE) (i*j % n) / n;
     }
+  }
+
+  #pragma omp parallel for private(i)
+  for (i = 0; i < n; i++) {
+    x1[i] = (DATA_TYPE) (i % n) / n;
+    x2[i] = (DATA_TYPE) ((i + 1) % n) / n;
+    y_1[i] = (DATA_TYPE) ((i + 3) % n) / n;
+    y_2[i] = (DATA_TYPE) ((i + 4) % n) / n;
+  }
 }
 
 
-/* DCE code. Must scan the entire live-out data.
-   Can be used also to check the correctness of the output. */
+/* DCE code. Must scan the entire live-out data. */
 static
 void print_array(int n,
-		 DATA_TYPE POLYBENCH_1D(x1,N,n),
-		 DATA_TYPE POLYBENCH_1D(x2,N,n))
+                 DATA_TYPE POLYBENCH_1D(x1,N,n),
+                 DATA_TYPE POLYBENCH_1D(x2,N,n))
 
 {
   int i;
@@ -72,27 +77,37 @@ void print_array(int n,
 }
 
 
-/* Main computational kernel. The whole function will be timed,
-   including the call and return. */
+/* Main computational kernel with parallel optimizations */
 static
 void kernel_mvt(int n,
-		DATA_TYPE POLYBENCH_1D(x1,N,n),
-		DATA_TYPE POLYBENCH_1D(x2,N,n),
-		DATA_TYPE POLYBENCH_1D(y_1,N,n),
-		DATA_TYPE POLYBENCH_1D(y_2,N,n),
-		DATA_TYPE POLYBENCH_2D(A,N,N,n,n))
+                DATA_TYPE POLYBENCH_1D(x1,N,n),
+                DATA_TYPE POLYBENCH_1D(x2,N,n),
+                DATA_TYPE POLYBENCH_1D(y_1,N,n),
+                DATA_TYPE POLYBENCH_1D(y_2,N,n),
+                DATA_TYPE POLYBENCH_2D(A,N,N,n,n))
 {
   int i, j;
 
-#pragma scop
-  for (i = 0; i < _PB_N; i++)
-    for (j = 0; j < _PB_N; j++)
-      x1[i] = x1[i] + A[i][j] * y_1[j];
-  for (i = 0; i < _PB_N; i++)
-    for (j = 0; j < _PB_N; j++)
-      x2[i] = x2[i] + A[j][i] * y_2[j];
-#pragma endscop
+  // First parallel region: x1 = A * y_1
+  #pragma omp parallel for private(j) schedule(static)
+  for (i = 0; i < n; i++) {
+    double sum = 0.0;
+    for (j = 0; j < n; j++) {
+      sum += A[i][j] * y_1[j];
+    }
+    x1[i] += sum;
+  }
 
+  // Second parallel region: x2 = A^T * y_2
+  #pragma omp parallel for private(j) schedule(static)
+  for (i = 0; i < n; i++) {
+    double a_row_sum = 0.0;
+    double y2_val = y_2[i];  // Cache y_2[i] for reuse
+    for (j = 0; j < n; j++) {
+      a_row_sum += A[j][i] * y2_val;  // A[j][i] accesses column-major
+    }
+    x2[i] += a_row_sum;
+  }
 }
 
 
@@ -111,22 +126,22 @@ int main(int argc, char** argv)
 
   /* Initialize array(s). */
   init_array (n,
-	      POLYBENCH_ARRAY(x1),
-	      POLYBENCH_ARRAY(x2),
-	      POLYBENCH_ARRAY(y_1),
-	      POLYBENCH_ARRAY(y_2),
-	      POLYBENCH_ARRAY(A));
+              POLYBENCH_ARRAY(x1),
+              POLYBENCH_ARRAY(x2),
+              POLYBENCH_ARRAY(y_1),
+              POLYBENCH_ARRAY(y_2),
+              POLYBENCH_ARRAY(A));
 
   /* Start timer. */
   polybench_start_instruments;
 
   /* Run kernel. */
   kernel_mvt (n,
-	      POLYBENCH_ARRAY(x1),
-	      POLYBENCH_ARRAY(x2),
-	      POLYBENCH_ARRAY(y_1),
-	      POLYBENCH_ARRAY(y_2),
-	      POLYBENCH_ARRAY(A));
+              POLYBENCH_ARRAY(x1),
+              POLYBENCH_ARRAY(x2),
+              POLYBENCH_ARRAY(y_1),
+              POLYBENCH_ARRAY(y_2),
+              POLYBENCH_ARRAY(A));
 
   /* Stop and print timer. */
   polybench_stop_instruments;

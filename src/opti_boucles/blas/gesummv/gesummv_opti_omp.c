@@ -13,6 +13,7 @@
 #include <unistd.h>
 #include <string.h>
 #include <math.h>
+#include <omp.h>
 
 /* Include polybench common header. */
 #include <polybench.h>
@@ -24,11 +25,11 @@
 /* Array initialization. */
 static
 void init_array(int n,
-		DATA_TYPE *alpha,
-		DATA_TYPE *beta,
-		DATA_TYPE POLYBENCH_2D(A,N,N,n,n),
-		DATA_TYPE POLYBENCH_2D(B,N,N,n,n),
-		DATA_TYPE POLYBENCH_1D(x,N,n))
+                DATA_TYPE *alpha,
+                DATA_TYPE *beta,
+                DATA_TYPE POLYBENCH_2D(A,N,N,n,n),
+                DATA_TYPE POLYBENCH_2D(B,N,N,n,n),
+                DATA_TYPE POLYBENCH_1D(x,N,n))
 {
   int i, j;
 
@@ -38,8 +39,8 @@ void init_array(int n,
     {
       x[i] = (DATA_TYPE)( i % n) / n;
       for (j = 0; j < n; j++) {
-	A[i][j] = (DATA_TYPE) ((i*j+1) % n) / n;
-	B[i][j] = (DATA_TYPE) ((i*j+2) % n) / n;
+        A[i][j] = (DATA_TYPE) ((i*j+1) % n) / n;
+        B[i][j] = (DATA_TYPE) ((i*j+2) % n) / n;
       }
     }
 }
@@ -49,7 +50,7 @@ void init_array(int n,
    Can be used also to check the correctness of the output. */
 static
 void print_array(int n,
-		 DATA_TYPE POLYBENCH_1D(y,N,n))
+                 DATA_TYPE POLYBENCH_1D(y,N,n))
 
 {
   int i;
@@ -69,32 +70,36 @@ void print_array(int n,
    including the call and return. */
 static
 void kernel_gesummv(int n,
-		    DATA_TYPE alpha,
-		    DATA_TYPE beta,
-		    DATA_TYPE POLYBENCH_2D(A,N,N,n,n),
-		    DATA_TYPE POLYBENCH_2D(B,N,N,n,n),
-		    DATA_TYPE POLYBENCH_1D(tmp,N,n),
-		    DATA_TYPE POLYBENCH_1D(x,N,n),
-		    DATA_TYPE POLYBENCH_1D(y,N,n))
+                    DATA_TYPE alpha,
+                    DATA_TYPE beta,
+                    DATA_TYPE POLYBENCH_2D(A,N,N,n,n),
+                    DATA_TYPE POLYBENCH_2D(B,N,N,n,n),
+                    DATA_TYPE POLYBENCH_1D(tmp,N,n),
+                    DATA_TYPE POLYBENCH_1D(x,N,n),
+                    DATA_TYPE POLYBENCH_1D(y,N,n))
 {
   int i, j;
 
 #pragma scop
+  #pragma omp parallel for private(j)
   for (i = 0; i < _PB_N; i++)
     {
-      tmp[i] = SCALAR_VAL(0.0);
-      y[i] = SCALAR_VAL(0.0);
+      DATA_TYPE acc_tmp = 0.0;
+      DATA_TYPE acc_y = 0.0;
+
+      double* A_i = A[i];
+      double* B_i = B[i];
+
+      #pragma omp simd reduction(+:acc_tmp,acc_y)
       for (j = 0; j < _PB_N; j++)
-	{
-	  tmp[i] = A[i][j] * x[j] + tmp[i];
-	  y[i] = B[i][j] * x[j] + y[i];
-	}
-      y[i] = alpha * tmp[i] + beta * y[i];
+        {
+          acc_tmp += A_i[j] * x[j];
+          acc_y += B_i[j] * x[j];
+        }
+      y[i] = alpha * acc_tmp + beta * acc_y;
     }
 #pragma endscop
-
 }
-
 
 int main(int argc, char** argv)
 {
@@ -105,7 +110,7 @@ int main(int argc, char** argv)
   DATA_TYPE alpha;
   DATA_TYPE beta;
   POLYBENCH_2D_ARRAY_DECL(A, DATA_TYPE, N, N, n, n);
-  POLYBENCH_2D_ARRAY_DECL(B, DATA_TYPE, N, N, n, n);
+  POLYBENCH_2D_ARRAY_DECL(B, DATA_TYPE,  N, N, n, n);
   POLYBENCH_1D_ARRAY_DECL(tmp, DATA_TYPE, N, n);
   POLYBENCH_1D_ARRAY_DECL(x, DATA_TYPE, N, n);
   POLYBENCH_1D_ARRAY_DECL(y, DATA_TYPE, N, n);
@@ -113,20 +118,20 @@ int main(int argc, char** argv)
 
   /* Initialize array(s). */
   init_array (n, &alpha, &beta,
-	      POLYBENCH_ARRAY(A),
-	      POLYBENCH_ARRAY(B),
-	      POLYBENCH_ARRAY(x));
+              POLYBENCH_ARRAY(A),
+              POLYBENCH_ARRAY(B),
+              POLYBENCH_ARRAY(x));
 
   /* Start timer. */
   polybench_start_instruments;
 
   /* Run kernel. */
   kernel_gesummv (n, alpha, beta,
-		  POLYBENCH_ARRAY(A),
-		  POLYBENCH_ARRAY(B),
-		  POLYBENCH_ARRAY(tmp),
-		  POLYBENCH_ARRAY(x),
-		  POLYBENCH_ARRAY(y));
+                  POLYBENCH_ARRAY(A),
+                  POLYBENCH_ARRAY(B),
+                  POLYBENCH_ARRAY(tmp),
+                  POLYBENCH_ARRAY(x),
+                  POLYBENCH_ARRAY(y));
 
   /* Stop and print timer. */
   polybench_stop_instruments;

@@ -13,6 +13,7 @@
 #include <unistd.h>
 #include <string.h>
 #include <math.h>
+#include <omp.h>
 
 /* Include polybench common header. */
 #include <polybench.h>
@@ -20,12 +21,11 @@
 /* Include benchmark-specific header. */
 #include "atax.h"
 
-
 /* Array initialization. */
 static
 void init_array (int m, int n,
-		 DATA_TYPE POLYBENCH_2D(A,M,N,m,n),
-		 DATA_TYPE POLYBENCH_1D(x,N,n))
+                 DATA_TYPE POLYBENCH_2D(A,M,N,m,n),
+                 DATA_TYPE POLYBENCH_1D(x,N,n))
 {
   int i, j;
   DATA_TYPE fn;
@@ -38,12 +38,11 @@ void init_array (int m, int n,
       A[i][j] = (DATA_TYPE) ((i+j) % n) / (5*m);
 }
 
-
 /* DCE code. Must scan the entire live-out data.
    Can be used also to check the correctness of the output. */
 static
 void print_array(int n,
-		 DATA_TYPE POLYBENCH_1D(y,N,n))
+                 DATA_TYPE POLYBENCH_1D(y,N,n))
 
 {
   int i;
@@ -58,33 +57,45 @@ void print_array(int n,
   POLYBENCH_DUMP_FINISH;
 }
 
-
 /* Main computational kernel. The whole function will be timed,
    including the call and return. */
 static
 void kernel_atax(int m, int n,
-		 DATA_TYPE POLYBENCH_2D(A,M,N,m,n),
-		 DATA_TYPE POLYBENCH_1D(x,N,n),
-		 DATA_TYPE POLYBENCH_1D(y,N,n),
-		 DATA_TYPE POLYBENCH_1D(tmp,M,m))
+                 DATA_TYPE POLYBENCH_2D(A,M,N,m,n),
+                 DATA_TYPE POLYBENCH_1D(x,N,n),
+                 DATA_TYPE POLYBENCH_1D(y,N,n),
+                 DATA_TYPE POLYBENCH_1D(tmp,M,m))
 {
   int i, j;
 
 #pragma scop
+  // Initialize y to 0 in parallel
+  #pragma omp parallel for schedule(static)
   for (i = 0; i < _PB_N; i++)
     y[i] = 0;
-  for (i = 0; i < _PB_M; i++)
-    {
-      tmp[i] = SCALAR_VAL(0.0);
-      for (j = 0; j < _PB_N; j++)
-	tmp[i] = tmp[i] + A[i][j] * x[j];
-      for (j = 0; j < _PB_N; j++)
-	y[j] = y[j] + A[i][j] * tmp[i];
+
+  // Main computation with OpenMP parallelization
+  #pragma omp parallel private(i, j)
+  {
+    // Step 1: Compute tmp = A*x
+    #pragma omp for schedule(static)
+    for (i = 0; i < _PB_M; i++) {
+        tmp[i] = SCALAR_VAL(0.0);
+        for (j = 0; j < _PB_N; j++) {
+            tmp[i] += A[i][j] * x[j];
+        }
     }
+    
+    // Step 2: Compute y = A^T * tmp with reduction
+    #pragma omp for schedule(static) reduction(+:y[0:_PB_N])
+    for (i = 0; i < _PB_M; i++) {
+        for (j = 0; j < _PB_N; j++) {
+            y[j] += A[i][j] * tmp[i];
+        }
+    }
+  }
 #pragma endscop
-
 }
-
 
 int main(int argc, char** argv)
 {
@@ -106,10 +117,10 @@ int main(int argc, char** argv)
 
   /* Run kernel. */
   kernel_atax (m, n,
-	       POLYBENCH_ARRAY(A),
-	       POLYBENCH_ARRAY(x),
-	       POLYBENCH_ARRAY(y),
-	       POLYBENCH_ARRAY(tmp));
+               POLYBENCH_ARRAY(A),
+               POLYBENCH_ARRAY(x),
+               POLYBENCH_ARRAY(y),
+               POLYBENCH_ARRAY(tmp));
 
   /* Stop and print timer. */
   polybench_stop_instruments;

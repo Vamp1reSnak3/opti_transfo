@@ -13,6 +13,7 @@
 #include <unistd.h>
 #include <string.h>
 #include <math.h>
+#include <omp.h>
 
 /* Include polybench common header. */
 #include <polybench.h>
@@ -20,16 +21,15 @@
 /* Include benchmark-specific header. */
 #include "2mm.h"
 
-
 /* Array initialization. */
 static
 void init_array(int ni, int nj, int nk, int nl,
-		DATA_TYPE *alpha,
-		DATA_TYPE *beta,
-		DATA_TYPE POLYBENCH_2D(A,NI,NK,ni,nk),
-		DATA_TYPE POLYBENCH_2D(B,NK,NJ,nk,nj),
-		DATA_TYPE POLYBENCH_2D(C,NJ,NL,nj,nl),
-		DATA_TYPE POLYBENCH_2D(D,NI,NL,ni,nl))
+                DATA_TYPE *alpha,
+                DATA_TYPE *beta,
+                DATA_TYPE POLYBENCH_2D(A,NI,NK,ni,nk),
+                DATA_TYPE POLYBENCH_2D(B,NK,NJ,nk,nj),
+                DATA_TYPE POLYBENCH_2D(C,NJ,NL,nj,nl),
+                DATA_TYPE POLYBENCH_2D(D,NI,NL,ni,nl))
 {
   int i, j;
 
@@ -49,12 +49,11 @@ void init_array(int ni, int nj, int nk, int nl,
       D[i][j] = (DATA_TYPE) (i*(j+2) % nk) / nk;
 }
 
-
 /* DCE code. Must scan the entire live-out data.
    Can be used also to check the correctness of the output. */
 static
 void print_array(int ni, int nl,
-		 DATA_TYPE POLYBENCH_2D(D,NI,NL,ni,nl))
+                 DATA_TYPE POLYBENCH_2D(D,NI,NL,ni,nl))
 {
   int i, j;
 
@@ -62,50 +61,62 @@ void print_array(int ni, int nl,
   POLYBENCH_DUMP_BEGIN("D");
   for (i = 0; i < ni; i++)
     for (j = 0; j < nl; j++) {
-	if ((i * ni + j) % 20 == 0) fprintf (POLYBENCH_DUMP_TARGET, "\n");
-	fprintf (POLYBENCH_DUMP_TARGET, DATA_PRINTF_MODIFIER, D[i][j]);
+        if ((i * ni + j) % 20 == 0) fprintf (POLYBENCH_DUMP_TARGET, "\n");
+        fprintf (POLYBENCH_DUMP_TARGET, DATA_PRINTF_MODIFIER, D[i][j]);
     }
   POLYBENCH_DUMP_END("D");
   POLYBENCH_DUMP_FINISH;
 }
 
-
 /* Main computational kernel. The whole function will be timed,
    including the call and return. */
 static
 void kernel_2mm(int ni, int nj, int nk, int nl,
-		DATA_TYPE alpha,
-		DATA_TYPE beta,
-		DATA_TYPE POLYBENCH_2D(tmp,NI,NJ,ni,nj),
-		DATA_TYPE POLYBENCH_2D(A,NI,NK,ni,nk),
-		DATA_TYPE POLYBENCH_2D(B,NK,NJ,nk,nj),
-		DATA_TYPE POLYBENCH_2D(C,NJ,NL,nj,nl),
-		DATA_TYPE POLYBENCH_2D(D,NI,NL,ni,nl))
+                DATA_TYPE alpha,
+                DATA_TYPE beta,
+                DATA_TYPE POLYBENCH_2D(tmp,NI,NJ,ni,nj),
+                DATA_TYPE POLYBENCH_2D(A,NI,NK,ni,nk),
+                DATA_TYPE POLYBENCH_2D(B,NK,NJ,nk,nj),
+                DATA_TYPE POLYBENCH_2D(C,NJ,NL,nj,nl),
+                DATA_TYPE POLYBENCH_2D(D,NI,NL,ni,nl))
 {
   int i, j, k;
 
-#pragma scop
-  /* D := alpha*A*B*C + beta*D */
-  for (i = 0; i < _PB_NI; i++)
-    for (j = 0; j < _PB_NJ; j++)
-      {
-	tmp[i][j] = SCALAR_VAL(0.0);
-	for (k = 0; k < _PB_NK; ++k)
-	  tmp[i][j] += alpha * A[i][k] * B[k][j];
+  /* Version parallèle avec transformations de boucles */
+  #pragma omp parallel private(i, j, k)
+  {
+    /* Initialisation parallèle de tmp */
+    #pragma omp for schedule(static)
+    for (i = 0; i < ni; i++)
+      for (j = 0; j < nj; j++)
+        tmp[i][j] = 0.0;
+
+    /* D := alpha*A*B*C + beta*D */
+    /* Calcul de tmp = alpha * A * B (interchange k-j) */
+    #pragma omp for schedule(static)
+    for (i = 0; i < ni; i++) {
+      for (k = 0; k < nk; k++) {
+        for (j = 0; j < nj; j++) {
+          tmp[i][j] += alpha * A[i][k] * B[k][j];
+        }
       }
-  for (i = 0; i < _PB_NI; i++)
-    for (j = 0; j < _PB_NL; j++)
-      {
-	D[i][j] *= beta;
-	for (k = 0; k < _PB_NJ; ++k)
-	  D[i][j] += tmp[i][k] * C[k][j];
+    }
+
+    /* Mise à jour de D = beta * D + tmp * C (interchange k-j) */
+    #pragma omp for schedule(static)
+    for (i = 0; i < ni; i++) {
+      for (j = 0; j < nl; j++) {
+        D[i][j] *= beta;
       }
-#pragma endscop
-
-
-
+      
+      for (k = 0; k < nj; k++) {
+        for (j = 0; j < nl; j++) {
+          D[i][j] += tmp[i][k] * C[k][j];
+        }
+      }
+    }
+  }
 }
-
 
 int main(int argc, char** argv)
 {
@@ -126,22 +137,22 @@ int main(int argc, char** argv)
 
   /* Initialize array(s). */
   init_array (ni, nj, nk, nl, &alpha, &beta,
-	      POLYBENCH_ARRAY(A),
-	      POLYBENCH_ARRAY(B),
-	      POLYBENCH_ARRAY(C),
-	      POLYBENCH_ARRAY(D));
+              POLYBENCH_ARRAY(A),
+              POLYBENCH_ARRAY(B),
+              POLYBENCH_ARRAY(C),
+              POLYBENCH_ARRAY(D));
 
   /* Start timer. */
   polybench_start_instruments;
 
   /* Run kernel. */
   kernel_2mm (ni, nj, nk, nl,
-	      alpha, beta,
-	      POLYBENCH_ARRAY(tmp),
-	      POLYBENCH_ARRAY(A),
-	      POLYBENCH_ARRAY(B),
-	      POLYBENCH_ARRAY(C),
-	      POLYBENCH_ARRAY(D));
+              alpha, beta,
+              POLYBENCH_ARRAY(tmp),
+              POLYBENCH_ARRAY(A),
+              POLYBENCH_ARRAY(B),
+              POLYBENCH_ARRAY(C),
+              POLYBENCH_ARRAY(D));
 
   /* Stop and print timer. */
   polybench_stop_instruments;

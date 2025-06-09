@@ -17,6 +17,9 @@
 /* Include polybench common header. */
 #include <polybench.h>
 
+/* Include OpenMP for parallelization */
+#include <omp.h>
+
 /* Include benchmark-specific header. */
 #include "symm.h"
 
@@ -24,11 +27,11 @@
 /* Array initialization. */
 static
 void init_array(int m, int n,
-		DATA_TYPE *alpha,
-		DATA_TYPE *beta,
-		DATA_TYPE POLYBENCH_2D(C,M,N,m,n),
-		DATA_TYPE POLYBENCH_2D(A,M,M,m,m),
-		DATA_TYPE POLYBENCH_2D(B,M,N,m,n))
+                DATA_TYPE *alpha,
+                DATA_TYPE *beta,
+                DATA_TYPE POLYBENCH_2D(C,M,N,m,n),
+                DATA_TYPE POLYBENCH_2D(A,M,M,m,m),
+                DATA_TYPE POLYBENCH_2D(B,M,N,m,n))
 {
   int i, j;
 
@@ -52,7 +55,7 @@ void init_array(int m, int n,
    Can be used also to check the correctness of the output. */
 static
 void print_array(int m, int n,
-		 DATA_TYPE POLYBENCH_2D(C,M,N,m,n))
+                 DATA_TYPE POLYBENCH_2D(C,M,N,m,n))
 {
   int i, j;
 
@@ -60,8 +63,8 @@ void print_array(int m, int n,
   POLYBENCH_DUMP_BEGIN("C");
   for (i = 0; i < m; i++)
     for (j = 0; j < n; j++) {
-	if ((i * m + j) % 20 == 0) fprintf (POLYBENCH_DUMP_TARGET, "\n");
-	fprintf (POLYBENCH_DUMP_TARGET, DATA_PRINTF_MODIFIER, C[i][j]);
+        if ((i * m + j) % 20 == 0) fprintf (POLYBENCH_DUMP_TARGET, "\n");
+        fprintf (POLYBENCH_DUMP_TARGET, DATA_PRINTF_MODIFIER, C[i][j]);
     }
   POLYBENCH_DUMP_END("C");
   POLYBENCH_DUMP_FINISH;
@@ -72,14 +75,13 @@ void print_array(int m, int n,
    including the call and return. */
 static
 void kernel_symm(int m, int n,
-		 DATA_TYPE alpha,
-		 DATA_TYPE beta,
-		 DATA_TYPE POLYBENCH_2D(C,M,N,m,n),
-		 DATA_TYPE POLYBENCH_2D(A,M,M,m,m),
-		 DATA_TYPE POLYBENCH_2D(B,M,N,m,n))
+                 DATA_TYPE alpha,
+                 DATA_TYPE beta,
+                 DATA_TYPE POLYBENCH_2D(C,M,N,m,n),
+                 DATA_TYPE POLYBENCH_2D(A,M,M,m,m),
+                 DATA_TYPE POLYBENCH_2D(B,M,N,m,n))
 {
   int i, j, k;
-  DATA_TYPE temp2;
 
 //BLAS PARAMS
 //SIDE = 'L'
@@ -90,16 +92,20 @@ void kernel_symm(int m, int n,
 // C is MxN
 //note that due to Fortran array layout, the code below more closely resembles upper triangular case in BLAS
 #pragma scop
-   for (i = 0; i < _PB_M; i++)
-      for (j = 0; j < _PB_N; j++ )
-      {
-        temp2 = 0;
-        for (k = 0; k < i; k++) {
-           C[k][j] += alpha*B[i][j] * A[i][k];
-           temp2 += B[k][j] * A[i][k];
-        }
-        C[i][j] = beta * C[i][j] + alpha*B[i][j] * A[i][i] + alpha * temp2;
-     }
+   #pragma omp parallel for private(j, k) schedule(static)
+   for (i = 0; i < _PB_M; i++) {
+      DATA_TYPE temp_alpha_Bij;
+      for (j = 0; j < _PB_N; j++ ) {
+         DATA_TYPE temp2 = SCALAR_VAL(0.0);
+         temp_alpha_Bij = alpha * B[i][j];
+         
+         for (k = 0; k < i; k++) {
+            C[k][j] += temp_alpha_Bij * A[i][k];
+            temp2 += B[k][j] * A[i][k];
+         }
+         C[i][j] = beta * C[i][j] + temp_alpha_Bij * A[i][i] + alpha * temp2;
+      }
+   }
 #pragma endscop
 
 }
@@ -120,19 +126,19 @@ int main(int argc, char** argv)
 
   /* Initialize array(s). */
   init_array (m, n, &alpha, &beta,
-	      POLYBENCH_ARRAY(C),
-	      POLYBENCH_ARRAY(A),
-	      POLYBENCH_ARRAY(B));
+              POLYBENCH_ARRAY(C),
+              POLYBENCH_ARRAY(A),
+              POLYBENCH_ARRAY(B));
 
   /* Start timer. */
   polybench_start_instruments;
 
   /* Run kernel. */
   kernel_symm (m, n,
-	       alpha, beta,
-	       POLYBENCH_ARRAY(C),
-	       POLYBENCH_ARRAY(A),
-	       POLYBENCH_ARRAY(B));
+               alpha, beta,
+               POLYBENCH_ARRAY(C),
+               POLYBENCH_ARRAY(A),
+               POLYBENCH_ARRAY(B));
 
   /* Stop and print timer. */
   polybench_stop_instruments;

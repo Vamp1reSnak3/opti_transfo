@@ -80,16 +80,32 @@ void kernel_syrk(int n, int m,
 //A is NxM
 //C is NxN
 #pragma scop
+  // Optimisation 1: Fission de boucle pour la mise à l'échelle
+  #pragma omp parallel for private(j) schedule(static)
   for (i = 0; i < _PB_N; i++) {
-    for (j = 0; j <= i; j++)
+    for (j = 0; j <= i; j++) {
       C[i][j] *= beta;
+    }
+  }
+
+  // Optimisation 2: Échange de boucles pour meilleure localité
+  #pragma omp parallel private(i, j, k)
+  {
+    #pragma omp for schedule(static)
     for (k = 0; k < _PB_M; k++) {
-      for (j = 0; j <= i; j++)
-        C[i][j] += alpha * A[i][k] * A[j][k];
+      for (i = 0; i < _PB_N; i++) {
+        DATA_TYPE temp = alpha * A[i][k];
+        
+        // Vectorisation de la boucle interne
+        //#pragma omp simd
+        #pragma omp simd
+        for (j = 0; j <= i; j++) {
+          C[i][j] += temp * A[j][k];
+        }
+      }
     }
   }
 #pragma endscop
-
 }
 
 

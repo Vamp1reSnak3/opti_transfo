@@ -17,9 +17,6 @@
 /* Include polybench common header. */
 #include <polybench.h>
 
-/* Include OpenMP for parallelization */
-#include <omp.h>
-
 /* Include benchmark-specific header. */
 #include "symm.h"
 
@@ -82,6 +79,7 @@ void kernel_symm(int m, int n,
                  DATA_TYPE POLYBENCH_2D(B,M,N,m,n))
 {
   int i, j, k;
+  DATA_TYPE temp2;
 
 //BLAS PARAMS
 //SIDE = 'L'
@@ -92,20 +90,19 @@ void kernel_symm(int m, int n,
 // C is MxN
 //note that due to Fortran array layout, the code below more closely resembles upper triangular case in BLAS
 #pragma scop
-   #pragma omp parallel for private(j, k) schedule(static)
-   for (i = 0; i < _PB_M; i++) {
-      DATA_TYPE temp_alpha_Bij;
-      for (j = 0; j < _PB_N; j++ ) {
-         DATA_TYPE temp2 = SCALAR_VAL(0.0);
-         temp_alpha_Bij = alpha * B[i][j];
-         
-         for (k = 0; k < i; k++) {
-            C[k][j] += temp_alpha_Bij * A[i][k];
-            temp2 += B[k][j] * A[i][k];
-         }
-         C[i][j] = beta * C[i][j] + temp_alpha_Bij * A[i][i] + alpha * temp2;
-      }
-   }
+   for (i = 0; i < _PB_M; i++)
+#pragma omp parallel for private(temp2, k)
+      for (j = 0; j < _PB_N; j++ )
+      {
+        temp2 = 0;
+        for (k = 0; k < i; k++) {
+           C[k][j] += alpha*B[i][j] * A[i][k];
+        }
+        for (k = 0; k < i; k++) {
+           temp2 += B[k][j] * A[i][k];
+        }
+        C[i][j] = beta * C[i][j] + alpha*B[i][j] * A[i][i] + alpha * temp2;
+     }
 #pragma endscop
 
 }

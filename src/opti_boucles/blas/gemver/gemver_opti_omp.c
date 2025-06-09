@@ -13,7 +13,6 @@
 #include <unistd.h>
 #include <string.h>
 #include <math.h>
-#include <omp.h>
 
 /* Include polybench common header. */
 #include <polybench.h>
@@ -25,17 +24,17 @@
 /* Array initialization. */
 static
 void init_array (int n,
-                 DATA_TYPE *alpha,
-                 DATA_TYPE *beta,
-                 DATA_TYPE POLYBENCH_2D(A,N,N,n,n),
-                 DATA_TYPE POLYBENCH_1D(u1,N,n),
-                 DATA_TYPE POLYBENCH_1D(v1,N,n),
-                 DATA_TYPE POLYBENCH_1D(u2,N,n),
-                 DATA_TYPE POLYBENCH_1D(v2,N,n),
-                 DATA_TYPE POLYBENCH_1D(w,N,n),
-                 DATA_TYPE POLYBENCH_1D(x,N,n),
-                 DATA_TYPE POLYBENCH_1D(y,N,n),
-                 DATA_TYPE POLYBENCH_1D(z,N,n))
+		 DATA_TYPE *alpha,
+		 DATA_TYPE *beta,
+		 DATA_TYPE POLYBENCH_2D(A,N,N,n,n),
+		 DATA_TYPE POLYBENCH_1D(u1,N,n),
+		 DATA_TYPE POLYBENCH_1D(v1,N,n),
+		 DATA_TYPE POLYBENCH_1D(u2,N,n),
+		 DATA_TYPE POLYBENCH_1D(v2,N,n),
+		 DATA_TYPE POLYBENCH_1D(w,N,n),
+		 DATA_TYPE POLYBENCH_1D(x,N,n),
+		 DATA_TYPE POLYBENCH_1D(y,N,n),
+		 DATA_TYPE POLYBENCH_1D(z,N,n))
 {
   int i, j;
 
@@ -64,7 +63,7 @@ void init_array (int n,
    Can be used also to check the correctness of the output. */
 static
 void print_array(int n,
-                 DATA_TYPE POLYBENCH_1D(w,N,n))
+		 DATA_TYPE POLYBENCH_1D(w,N,n))
 {
   int i;
 
@@ -83,61 +82,37 @@ void print_array(int n,
    including the call and return. */
 static
 void kernel_gemver(int n,
-                   DATA_TYPE alpha,
-                   DATA_TYPE beta,
-                   DATA_TYPE POLYBENCH_2D(A,N,N,n,n),
-                   DATA_TYPE POLYBENCH_1D(u1,N,n),
-                   DATA_TYPE POLYBENCH_1D(v1,N,n),
-                   DATA_TYPE POLYBENCH_1D(u2,N,n),
-                   DATA_TYPE POLYBENCH_1D(v2,N,n),
-                   DATA_TYPE POLYBENCH_1D(w,N,n),
-                   DATA_TYPE POLYBENCH_1D(x,N,n),
-                   DATA_TYPE POLYBENCH_1D(y,N,n),
-                   DATA_TYPE POLYBENCH_1D(z,N,n))
+		   DATA_TYPE alpha,
+		   DATA_TYPE beta,
+		   DATA_TYPE POLYBENCH_2D(A,N,N,n,n),
+		   DATA_TYPE POLYBENCH_1D(u1,N,n),
+		   DATA_TYPE POLYBENCH_1D(v1,N,n),
+		   DATA_TYPE POLYBENCH_1D(u2,N,n),
+		   DATA_TYPE POLYBENCH_1D(v2,N,n),
+		   DATA_TYPE POLYBENCH_1D(w,N,n),
+		   DATA_TYPE POLYBENCH_1D(x,N,n),
+		   DATA_TYPE POLYBENCH_1D(y,N,n),
+		   DATA_TYPE POLYBENCH_1D(z,N,n))
 {
   int i, j;
 
 #pragma scop
-
-// Première partie : Mise à jour de la matrice A
 #pragma omp parallel for private(j)
-for (i = 0; i < _PB_N; i++) {
-    double u1_i = u1[i];
-    double u2_i = u2[i];
-    double* A_i = A[i];
-    
-    for (j = 0; j < _PB_N; j++) {
-        A_i[j] += u1_i * v1[j] + u2_i * v2[j];
-    }
-}
+  for (i = 0; i < _PB_N; i++)
+    for (j = 0; j < _PB_N; j++)
+      A[i][j] = A[i][j] + u1[i] * v1[j] + u2[i] * v2[j];
+      
+  for (i = 0; i < _PB_N; i++)
+    for (j = 0; j < _PB_N; j++)
+      x[j] = x[j] + beta * A[i][j] * y[i];
 
-// Deuxième partie : Produit matrice-vecteur transposé (avec inversion des boucles)
+  for (i = 0; i < _PB_N; i++)
+    x[i] = x[i] + z[i];
+
 #pragma omp parallel for private(j)
-for (i = 0; i < _PB_N; i++) {
-    double temp = 0.0;
-    for (j = 0; j < _PB_N; j++) {
-        temp += beta * y[j] * A[j][i];
-    }
-    x[i] += temp;
-}
-
-// Troisième partie : Mise à jour de x
-#pragma omp parallel for
-for (i = 0; i < _PB_N; i++) {
-    x[i] += z[i];
-}
-
-// Quatrième partie : Produit matrice-vecteur
-#pragma omp parallel for private(j)
-for (i = 0; i < _PB_N; i++) {
-    double sum = 0.0;
-    double* A_i = A[i];
-    
-    for (j = 0; j < _PB_N; j++) {
-        sum += A_i[j] * x[j];
-    }
-    w[i] += alpha * sum;
-}    
+  for (i = 0; i < _PB_N; i++)
+    for (j = 0; j < _PB_N; j++)
+      w[i] = w[i] +  alpha * A[i][j] * x[j];
 
 #pragma endscop
 }
@@ -164,30 +139,30 @@ int main(int argc, char** argv)
 
   /* Initialize array(s). */
   init_array (n, &alpha, &beta,
-              POLYBENCH_ARRAY(A),
-              POLYBENCH_ARRAY(u1),
-              POLYBENCH_ARRAY(v1),
-              POLYBENCH_ARRAY(u2),
-              POLYBENCH_ARRAY(v2),
-              POLYBENCH_ARRAY(w),
-              POLYBENCH_ARRAY(x),
-              POLYBENCH_ARRAY(y),
-              POLYBENCH_ARRAY(z));
+	      POLYBENCH_ARRAY(A),
+	      POLYBENCH_ARRAY(u1),
+	      POLYBENCH_ARRAY(v1),
+	      POLYBENCH_ARRAY(u2),
+	      POLYBENCH_ARRAY(v2),
+	      POLYBENCH_ARRAY(w),
+	      POLYBENCH_ARRAY(x),
+	      POLYBENCH_ARRAY(y),
+	      POLYBENCH_ARRAY(z));
 
   /* Start timer. */
   polybench_start_instruments;
 
   /* Run kernel. */
   kernel_gemver (n, alpha, beta,
-                 POLYBENCH_ARRAY(A),
-                 POLYBENCH_ARRAY(u1),
-                 POLYBENCH_ARRAY(v1),
-                 POLYBENCH_ARRAY(u2),
-                 POLYBENCH_ARRAY(v2),
-                 POLYBENCH_ARRAY(w),
-                 POLYBENCH_ARRAY(x),
-                 POLYBENCH_ARRAY(y),
-                 POLYBENCH_ARRAY(z));
+		 POLYBENCH_ARRAY(A),
+		 POLYBENCH_ARRAY(u1),
+		 POLYBENCH_ARRAY(v1),
+		 POLYBENCH_ARRAY(u2),
+		 POLYBENCH_ARRAY(v2),
+		 POLYBENCH_ARRAY(w),
+		 POLYBENCH_ARRAY(x),
+		 POLYBENCH_ARRAY(y),
+		 POLYBENCH_ARRAY(z));
 
   /* Stop and print timer. */
   polybench_stop_instruments;

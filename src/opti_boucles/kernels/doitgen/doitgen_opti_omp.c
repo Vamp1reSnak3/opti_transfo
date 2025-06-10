@@ -71,24 +71,23 @@ void kernel_doitgen(int nr, int nq, int np,
 
 #pragma scop
 
-#pragma omp parallel for private(r,q,s)
-  for (r = 0; r < _PB_NR; r++)
+#pragma omp parallel for private(r,q,p,s)
+  for (r = 0; r < _PB_NR; r++) {
     for (q = 0; q < _PB_NQ; q++)  {
-#pragma omp parallel for private(s)
       for (p = 0; p < _PB_NP; p++)  {
         sum[p] = SCALAR_VAL(0.0);
+        #pragma GCC ivdep
         for (s = 0; s < _PB_NP; s++)
           sum[p] += A[r][q][s] * C4[s][p];
       }
-#pragma omp parallel for
+      #pragma GCC ivdep
       for (p = 0; p < _PB_NP; p++)
         A[r][q][p] = sum[p];
     }
+ }
+
 #pragma endscop
-
 }
-
-
 int main(int argc, char** argv)
 {
   /* Retrieve problem size. */

@@ -80,37 +80,66 @@ void kernel_3mm(int ni, int nj, int nk, int nl, int nm,
 
   #pragma omp parallel private(i, j, k)
   {
-    /* E := A*B */
+    /* E := A*B - optimized with vectorization */
     #pragma omp for schedule(static) collapse(2)
-    for (i = 0; i < ni; i++)
+    for (i = 0; i < ni; i++) {
       for (j = 0; j < nj; j++) {
         E[i][j] = 0.0;
-        for (k = 0; k < nk; k++)
-          E[i][j] += A[i][k] * B[k][j];
       }
+    }
     
-    /* F := C*D */
+    #pragma omp for schedule(static)
+    for (i = 0; i < ni; i++) {
+      for (k = 0; k < nk; k++) {
+        DATA_TYPE a_ik = A[i][k];
+        #pragma omp simd
+        for (j = 0; j < nj; j++) {
+          E[i][j] += a_ik * B[k][j];
+        }
+      }
+    }
+
+    /* F := C*D - optimized with vectorization */
     #pragma omp for schedule(static) collapse(2)
-    for (i = 0; i < nj; i++)
+    for (i = 0; i < nj; i++) {
       for (j = 0; j < nl; j++) {
         F[i][j] = 0.0;
-        for (k = 0; k < nm; k++)
-          F[i][j] += C[i][k] * D[k][j];
       }
+    }
     
+    #pragma omp for schedule(static)
+    for (i = 0; i < nj; i++) {
+      for (k = 0; k < nm; k++) {
+        DATA_TYPE c_ik = C[i][k];
+        #pragma omp simd
+        for (j = 0; j < nl; j++) {
+          F[i][j] += c_ik * D[k][j];
+        }
+      }
+    }
+
     // Implicit barrier ensures E and F are fully computed
-    
-    /* G := E*F */
+
+    /* G := E*F - optimized with vectorization */
     #pragma omp for schedule(static) collapse(2)
-    for (i = 0; i < ni; i++)
+    for (i = 0; i < ni; i++) {
       for (j = 0; j < nl; j++) {
         G[i][j] = 0.0;
-        for (k = 0; k < nj; k++)
-          G[i][j] += E[i][k] * F[k][j];
       }
+    }
+    
+    #pragma omp for schedule(static)
+    for (i = 0; i < ni; i++) {
+      for (k = 0; k < nj; k++) {
+        DATA_TYPE e_ik = E[i][k];
+        #pragma omp simd
+        for (j = 0; j < nl; j++) {
+          G[i][j] += e_ik * F[k][j];
+        }
+      }
+    }
   }
 }
-
 int main(int argc, char** argv)
 {
   /* Retrieve problem size. */

@@ -13,13 +13,13 @@
 #include <unistd.h>
 #include <string.h>
 #include <math.h>
-#include <omp.h>
 
 /* Include polybench common header. */
 #include <polybench.h>
 
 /* Include benchmark-specific header. */
 #include "atax.h"
+
 
 /* Array initialization. */
 static
@@ -37,6 +37,7 @@ void init_array (int m, int n,
     for (j = 0; j < n; j++)
       A[i][j] = (DATA_TYPE) ((i+j) % n) / (5*m);
 }
+
 
 /* DCE code. Must scan the entire live-out data.
    Can be used also to check the correctness of the output. */
@@ -57,6 +58,9 @@ void print_array(int n,
   POLYBENCH_DUMP_FINISH;
 }
 
+
+/* Main computational kernel. The whole function will be timed,
+   including the call and return. */
 static
 void kernel_atax(int m, int n,
                  DATA_TYPE POLYBENCH_2D(A,M,N,m,n),
@@ -64,33 +68,48 @@ void kernel_atax(int m, int n,
                  DATA_TYPE POLYBENCH_1D(y,N,n),
                  DATA_TYPE POLYBENCH_1D(tmp,M,m))
 {
+  int i, j;
+
 #pragma scop
-  #pragma omp parallel
+  /* Initialisation de y */
+  #pragma omp parallel for
+  for (i = 0; i < _PB_N; i++)
+    y[i] = 0;
+
+  /* Fusion des deux boucles internes et parallélisation */
+  #pragma omp parallel private(i, j)
   {
-    // Initialize y in parallel
-    #pragma omp for schedule(static)
-    for (int i = 0; i < _PB_N; i++)
-      y[i] = 0;
-
-    // Step 1: Compute tmp = A*x in parallel
-    #pragma omp for schedule(static)
-    for (int i = 0; i < _PB_M; i++) {
+    /* Allocation locale pour éviter les conflits d'écriture */
+    DATA_TYPE *y_priv = (DATA_TYPE*) calloc(n, sizeof(DATA_TYPE));
+    
+    #pragma omp for
+    for (i = 0; i < _PB_M; i++) {
+      /* Calcul de tmp[i] = A[i][j] * x[j] */
       tmp[i] = SCALAR_VAL(0.0);
-      for (int j = 0; j < _PB_N; j++) {
+      #pragma omp simd
+      for (j = 0; j < _PB_N; j++)
         tmp[i] += A[i][j] * x[j];
-      }
+      
+      /* Calcul de y[j] += A[i][j] * tmp[i] */
+      #pragma omp simd
+      for (j = 0; j < _PB_N; j++)
+        y_priv[j] += A[i][j] * tmp[i];
     }
-
-    // Step 2: Compute y = A^T * tmp using array reduction
-    #pragma omp for schedule(static) reduction(+:y[0:_PB_N])
-    for (int i = 0; i < _PB_M; i++) {
-      for (int j = 0; j < _PB_N; j++) {
-        y[j] += A[i][j] * tmp[i];
-      }
+    
+    /* Réduction des résultats locaux dans y */
+    #pragma omp critical
+    {
+      for (j = 0; j < _PB_N; j++)
+        y[j] += y_priv[j];
     }
+    
+    free(y_priv);
   }
 #pragma endscop
+
 }
+
+
 int main(int argc, char** argv)
 {
   /* Retrieve problem size. */
@@ -132,5 +151,3 @@ int main(int argc, char** argv)
 
   return 0;
 }
-
-

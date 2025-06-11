@@ -13,8 +13,7 @@
 #include <unistd.h>
 #include <string.h>
 #include <math.h>
-#include <omp.h>
-
+#include "omp.h"
 /* Include polybench common header. */
 #include <polybench.h>
 
@@ -33,24 +32,20 @@ void init_array(int n,
 {
   int i, j;
 
-  #pragma omp parallel for collapse(2) private(i, j)
-  for (i = 0; i < n; i++) {
-    for (j = 0; j < n; j++) {
-      A[i][j] = (DATA_TYPE) (i*j % n) / n;
+  for (i = 0; i < n; i++)
+    {
+      x1[i] = (DATA_TYPE) (i % n) / n;
+      x2[i] = (DATA_TYPE) ((i + 1) % n) / n;
+      y_1[i] = (DATA_TYPE) ((i + 3) % n) / n;
+      y_2[i] = (DATA_TYPE) ((i + 4) % n) / n;
+      for (j = 0; j < n; j++)
+        A[i][j] = (DATA_TYPE) (i*j % n) / n;
     }
-  }
-
-  #pragma omp parallel for private(i)
-  for (i = 0; i < n; i++) {
-    x1[i] = (DATA_TYPE) (i % n) / n;
-    x2[i] = (DATA_TYPE) ((i + 1) % n) / n;
-    y_1[i] = (DATA_TYPE) ((i + 3) % n) / n;
-    y_2[i] = (DATA_TYPE) ((i + 4) % n) / n;
-  }
 }
 
 
-/* DCE code. Must scan the entire live-out data. */
+/* DCE code. Must scan the entire live-out data.
+   Can be used also to check the correctness of the output. */
 static
 void print_array(int n,
                  DATA_TYPE POLYBENCH_1D(x1,N,n),
@@ -76,40 +71,43 @@ void print_array(int n,
   POLYBENCH_DUMP_FINISH;
 }
 
-
-/* Main computational kernel with parallel optimizations */
-static
-void kernel_mvt(int n,
-                DATA_TYPE POLYBENCH_1D(x1,N,n),
-                DATA_TYPE POLYBENCH_1D(x2,N,n),
-                DATA_TYPE POLYBENCH_1D(y_1,N,n),
-                DATA_TYPE POLYBENCH_1D(y_2,N,n),
-                DATA_TYPE POLYBENCH_2D(A,N,N,n,n))
+static void kernel_mvt(int n,
+                      DATA_TYPE POLYBENCH_1D(x1, N, n),
+                      DATA_TYPE POLYBENCH_1D(x2, N, n),
+                      DATA_TYPE POLYBENCH_1D(y_1, N, n),
+                      DATA_TYPE POLYBENCH_1D(y_2, N, n),
+                      DATA_TYPE POLYBENCH_2D(A, N, N, n, n))
 {
-  int i, j;
+    int i, j;
 
-  // First parallel region: x1 = A * y_1
-  #pragma omp parallel for private(j) schedule(static)
-  for (i = 0; i < n; i++) {
-    double sum = 0.0;
-    for (j = 0; j < n; j++) {
-      sum += A[i][j] * y_1[j];
-    }
-    x1[i] += sum;
-  }
+#pragma scop
+    /* Parallélisation de la boucle principale */
+    #pragma omp parallel private(i, j)
+    {
+        /* Première partie : calcul de x1 */
+        #pragma omp for nowait
+        for (i = 0; i < _PB_N; i++) {
+            DATA_TYPE acc = x1[i];
+            #pragma omp simd reduction(+:acc)
+            for (j = 0; j < _PB_N; j++) {
+                acc += A[i][j] * y_1[j];
+            }
+            x1[i] = acc;
+        }
 
-  // Second parallel region: x2 = A^T * y_2
-  #pragma omp parallel for private(j) schedule(static)
-  for (i = 0; i < n; i++) {
-    double a_row_sum = 0.0;
-    double y2_val = y_2[i];  // Cache y_2[i] for reuse
-    for (j = 0; j < n; j++) {
-      a_row_sum += A[j][i] * y2_val;  // A[j][i] accesses column-major
+        /* Deuxième partie : calcul de x2 */
+        #pragma omp for
+        for (i = 0; i < _PB_N; i++) {
+            DATA_TYPE acc = x2[i];
+            #pragma omp simd reduction(+:acc)
+            for (j = 0; j < _PB_N; j++) {
+                acc += A[j][i] * y_2[j];
+            }
+            x2[i] = acc;
+        }
     }
-    x2[i] += a_row_sum;
-  }
+#pragma endscop
 }
-
 
 int main(int argc, char** argv)
 {
@@ -160,4 +158,3 @@ int main(int argc, char** argv)
 
   return 0;
 }
-

@@ -20,14 +20,18 @@
 /* Include benchmark-specific header. */
 #include "syrk.h"
 
+#ifdef _OPENMP
+#include <omp.h>
+#endif
+
 
 /* Array initialization. */
 static
 void init_array(int n, int m,
-		DATA_TYPE *alpha,
-		DATA_TYPE *beta,
-		DATA_TYPE POLYBENCH_2D(C,N,N,n,n),
-		DATA_TYPE POLYBENCH_2D(A,N,M,n,m))
+                DATA_TYPE *alpha,
+                DATA_TYPE *beta,
+                DATA_TYPE POLYBENCH_2D(C,N,N,n,n),
+                DATA_TYPE POLYBENCH_2D(A,N,M,n,m))
 {
   int i, j;
 
@@ -46,7 +50,7 @@ void init_array(int n, int m,
    Can be used also to check the correctness of the output. */
 static
 void print_array(int n,
-		 DATA_TYPE POLYBENCH_2D(C,N,N,n,n))
+                 DATA_TYPE POLYBENCH_2D(C,N,N,n,n))
 {
   int i, j;
 
@@ -54,8 +58,8 @@ void print_array(int n,
   POLYBENCH_DUMP_BEGIN("C");
   for (i = 0; i < n; i++)
     for (j = 0; j < n; j++) {
-	if ((i * n + j) % 20 == 0) fprintf (POLYBENCH_DUMP_TARGET, "\n");
-	fprintf (POLYBENCH_DUMP_TARGET, DATA_PRINTF_MODIFIER, C[i][j]);
+        if ((i * n + j) % 20 == 0) fprintf (POLYBENCH_DUMP_TARGET, "\n");
+        fprintf (POLYBENCH_DUMP_TARGET, DATA_PRINTF_MODIFIER, C[i][j]);
     }
   POLYBENCH_DUMP_END("C");
   POLYBENCH_DUMP_FINISH;
@@ -66,10 +70,10 @@ void print_array(int n,
    including the call and return. */
 static
 void kernel_syrk(int n, int m,
-		 DATA_TYPE alpha,
-		 DATA_TYPE beta,
-		 DATA_TYPE POLYBENCH_2D(C,N,N,n,n),
-		 DATA_TYPE POLYBENCH_2D(A,N,M,n,m))
+                 DATA_TYPE alpha,
+                 DATA_TYPE beta,
+                 DATA_TYPE POLYBENCH_2D(C,N,N,n,n),
+                 DATA_TYPE POLYBENCH_2D(A,N,M,n,m))
 {
   int i, j, k;
 
@@ -80,32 +84,32 @@ void kernel_syrk(int n, int m,
 //A is NxM
 //C is NxN
 #pragma scop
-  // Optimisation 1: Fission de boucle pour la mise à l'échelle
+  /* Step 1: Multiply lower triangular part of C by beta (parallelized) */
   #pragma omp parallel for private(j) schedule(static)
   for (i = 0; i < _PB_N; i++) {
+    #pragma GCC ivdep
     for (j = 0; j <= i; j++) {
       C[i][j] *= beta;
     }
   }
 
-  // Optimisation 2: Échange de boucles pour meilleure localité
-  #pragma omp parallel private(i, j, k)
-  {
-    #pragma omp for schedule(static)
-    for (k = 0; k < _PB_M; k++) {
-      for (i = 0; i < _PB_N; i++) {
-        DATA_TYPE temp = alpha * A[i][k];
-        
-        // Vectorisation de la boucle interne
-        //#pragma omp simd
-        #pragma omp simd
-        for (j = 0; j <= i; j++) {
-          C[i][j] += temp * A[j][k];
-        }
+  /* Step 2: Compute alpha * A * A^T and add to C (parallelized and vectorized) */
+  #pragma omp parallel for private(i, k, j) schedule(dynamic, 16)
+  for (j = 0; j < _PB_N; j++) {
+    for (i = j; i < _PB_N; i++) {
+      DATA_TYPE tmp = 0.0;
+      
+      /* Vectorized reduction loop */
+      #pragma omp parallel for reduction(+:tmp)
+      for (k = 0; k < _PB_M; k++) {
+        tmp += A[i][k] * A[j][k];
       }
+      
+      C[i][j] += alpha * tmp;
     }
   }
 #pragma endscop
+
 }
 
 

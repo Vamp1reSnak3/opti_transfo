@@ -21,7 +21,6 @@
 /* Include benchmark-specific header. */
 #include "trmm.h"
 
-
 /* Array initialization. */
 static
 void init_array(int m, int n,
@@ -41,9 +40,7 @@ void init_array(int m, int n,
       B[i][j] = (DATA_TYPE)((n+(i-j)) % n)/n;
     }
  }
-
 }
-
 
 /* DCE code. Must scan the entire live-out data.
    Can be used also to check the correctness of the output. */
@@ -63,7 +60,6 @@ void print_array(int m, int n,
   POLYBENCH_DUMP_END("B");
   POLYBENCH_DUMP_FINISH;
 }
-
 
 /* Main computational kernel. The whole function will be timed,
    including the call and return. */
@@ -85,27 +81,30 @@ void kernel_trmm(int m, int n,
 // B is MxN
 #pragma scop
 
-// Fusion des boucles pour parallélisation efficace
-#pragma omp parallel private(i, j, k)
-{
-    #pragma omp for
-    for (i = 0; i < _PB_M; i++) {
-        // Fusion des deux opérations (mise à jour et scaling) pour la même ligne i
-        for (k = i+1; k < _PB_M; k++) {
+    /* Parallelization with loop reversal and fission */
+    // Main computation loop (reversed i-order for parallelism)
+    #pragma omp parallel for private(j, k) schedule(static)
+    for (i = _PB_M - 1; i >= 0; i--) {
+        for (k = i + 1; k < _PB_M; k++) {
+            // Vectorization hint for inner loop
+            #pragma GCC ivdep
             for (j = 0; j < _PB_N; j++) {
                 B[i][j] += A[k][i] * B[k][j];
             }
         }
-        // Scaling intégré dans la même boucle externe
+    }
+    
+    // Separate alpha multiplication loop
+    #pragma omp parallel for private(j) schedule(static)
+    for (i = 0; i < _PB_M; i++) {
+        #pragma GCC ivdep
         for (j = 0; j < _PB_N; j++) {
             B[i][j] = alpha * B[i][j];
         }
     }
-}
+
 #pragma endscop
-
 }
-
 
 int main(int argc, char** argv)
 {

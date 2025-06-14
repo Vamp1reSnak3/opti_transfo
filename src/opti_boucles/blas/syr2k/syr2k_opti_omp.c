@@ -17,20 +17,18 @@
 /* Include polybench common header. */
 #include <polybench.h>
 
-/* Include OpenMP for parallelization */
-#include <omp.h>
-
 /* Include benchmark-specific header. */
 #include "syr2k.h"
+
 
 /* Array initialization. */
 static
 void init_array(int n, int m,
-                DATA_TYPE *alpha,
-                DATA_TYPE *beta,
-                DATA_TYPE POLYBENCH_2D(C,N,N,n,n),
-                DATA_TYPE POLYBENCH_2D(A,N,M,n,m),
-                DATA_TYPE POLYBENCH_2D(B,N,M,n,m))
+		DATA_TYPE *alpha,
+		DATA_TYPE *beta,
+		DATA_TYPE POLYBENCH_2D(C,N,N,n,n),
+		DATA_TYPE POLYBENCH_2D(A,N,M,n,m),
+		DATA_TYPE POLYBENCH_2D(B,N,M,n,m))
 {
   int i, j;
 
@@ -47,10 +45,12 @@ void init_array(int n, int m,
     }
 }
 
-/* DCE code. Must scan the entire live-out data. */
+
+/* DCE code. Must scan the entire live-out data.
+   Can be used also to check the correctness of the output. */
 static
 void print_array(int n,
-                 DATA_TYPE POLYBENCH_2D(C,N,N,n,n))
+		 DATA_TYPE POLYBENCH_2D(C,N,N,n,n))
 {
   int i, j;
 
@@ -58,44 +58,49 @@ void print_array(int n,
   POLYBENCH_DUMP_BEGIN("C");
   for (i = 0; i < n; i++)
     for (j = 0; j < n; j++) {
-        if ((i * n + j) % 20 == 0) fprintf (POLYBENCH_DUMP_TARGET, "\n");
-        fprintf (POLYBENCH_DUMP_TARGET, DATA_PRINTF_MODIFIER, C[i][j]);
+	if ((i * n + j) % 20 == 0) fprintf (POLYBENCH_DUMP_TARGET, "\n");
+	fprintf (POLYBENCH_DUMP_TARGET, DATA_PRINTF_MODIFIER, C[i][j]);
     }
   POLYBENCH_DUMP_END("C");
   POLYBENCH_DUMP_FINISH;
 }
 
-/* Main computational kernel. The whole function will be timed. */
+
+/* Main computational kernel. The whole function will be timed,
+   including the call and return. */
 static
 void kernel_syr2k(int n, int m,
-                  DATA_TYPE alpha,
-                  DATA_TYPE beta,
-                  DATA_TYPE POLYBENCH_2D(C,N,N,n,n),
-                  DATA_TYPE POLYBENCH_2D(A,N,M,n,m),
-                  DATA_TYPE POLYBENCH_2D(B,N,M,n,m))
+		  DATA_TYPE alpha,
+		  DATA_TYPE beta,
+		  DATA_TYPE POLYBENCH_2D(C,N,N,n,n),
+		  DATA_TYPE POLYBENCH_2D(A,N,M,n,m),
+		  DATA_TYPE POLYBENCH_2D(B,N,M,n,m))
 {
   int i, j, k;
 
+//BLAS PARAMS
+//UPLO  = 'L'
+//TRANS = 'N'
+//A is NxM
+//B is NxM
+//C is NxN
 #pragma scop
-  // Parallélisation fine avec équilibrage de charge
-  #pragma omp parallel for private(j, k) schedule(dynamic, 8)
-  for (i = 0; i < _PB_N; ++i) {
-    for (j = 0; j <= i; ++j) {
-      // Mise à l'échelle
-      C[i][j] *= beta;
-      
-      // Accumulation vectorisée
-      DATA_TYPE acc = 0.0;
-      #pragma omp simd reduction(+:acc)
-      for (k = 0; k < _PB_M; ++k) {
-        acc += alpha * (A[j][k] * B[i][k] + B[j][k] * A[i][k]);
-      }
-      C[i][j] += acc;
+#pragma omp parallel for private(j, k) schedule(static) collapse(1)
+for (i = 0; i < _PB_N; ++i) {
+  for (j = 0; j <= i; ++j) {
+    /* mise à l’échelle */
+    C[i][j] *= beta;
+    #pragma GCC ivdep
+    for (k = 0; k < _PB_M; ++k) {
+      C[i][j] += alpha * A[j][k] * B[i][k]
+               + alpha * B[j][k] * A[i][k];
     }
   }
-#pragma endscop
 }
 
+#pragma endscop
+
+}
 
 
 int main(int argc, char** argv)
@@ -113,25 +118,26 @@ int main(int argc, char** argv)
 
   /* Initialize array(s). */
   init_array (n, m, &alpha, &beta,
-              POLYBENCH_ARRAY(C),
-              POLYBENCH_ARRAY(A),
-              POLYBENCH_ARRAY(B));
+	      POLYBENCH_ARRAY(C),
+	      POLYBENCH_ARRAY(A),
+	      POLYBENCH_ARRAY(B));
 
   /* Start timer. */
   polybench_start_instruments;
 
   /* Run kernel. */
   kernel_syr2k (n, m,
-                alpha, beta,
-                POLYBENCH_ARRAY(C),
-                POLYBENCH_ARRAY(A),
-                POLYBENCH_ARRAY(B));
+		alpha, beta,
+		POLYBENCH_ARRAY(C),
+		POLYBENCH_ARRAY(A),
+		POLYBENCH_ARRAY(B));
 
   /* Stop and print timer. */
   polybench_stop_instruments;
   polybench_print_instruments;
 
-  /* Prevent dead-code elimination. */
+  /* Prevent dead-code elimination. All live-out data must be printed
+     by the function call in argument. */
   polybench_prevent_dce(print_array(n, POLYBENCH_ARRAY(C)));
 
   /* Be clean. */

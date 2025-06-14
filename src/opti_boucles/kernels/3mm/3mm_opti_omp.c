@@ -78,68 +78,44 @@ void kernel_3mm(int ni, int nj, int nk, int nl, int nm,
 {
   int i, j, k;
 
-  #pragma omp parallel private(i, j, k)
-  {
-    /* E := A*B - optimized with vectorization */
-    #pragma omp for schedule(static) collapse(2)
-    for (i = 0; i < ni; i++) {
+  /* E := A*B avec échange de boucles pour meilleure localité */
+  #pragma omp parallel for private(i, j, k) schedule(static)
+  for (i = 0; i < ni; i++) {
+    for (j = 0; j < nj; j++) {
+      E[i][j] = 0.0;
+    }
+    for (k = 0; k < nk; k++) {
       for (j = 0; j < nj; j++) {
-        E[i][j] = 0.0;
+        E[i][j] += A[i][k] * B[k][j];
       }
     }
-    
-    #pragma omp for schedule(static)
-    for (i = 0; i < ni; i++) {
-      for (k = 0; k < nk; k++) {
-        DATA_TYPE a_ik = A[i][k];
-        #pragma omp simd
-        for (j = 0; j < nj; j++) {
-          E[i][j] += a_ik * B[k][j];
-        }
-      }
-    }
+  }
 
-    /* F := C*D - optimized with vectorization */
-    #pragma omp for schedule(static) collapse(2)
-    for (i = 0; i < nj; i++) {
+  /* F := C*D avec échange de boucles pour meilleure localité */
+  #pragma omp parallel for private(i, j, k) schedule(static)
+  for (i = 0; i < nj; i++) {
+    for (j = 0; j < nl; j++) {
+      F[i][j] = 0.0;
+    }
+    for (k = 0; k < nm; k++) {
       for (j = 0; j < nl; j++) {
-        F[i][j] = 0.0;
+        F[i][j] += C[i][k] * D[k][j];
       }
     }
-    
-    #pragma omp for schedule(static)
-    for (i = 0; i < nj; i++) {
-      for (k = 0; k < nm; k++) {
-        DATA_TYPE c_ik = C[i][k];
-        #pragma omp simd
-        for (j = 0; j < nl; j++) {
-          F[i][j] += c_ik * D[k][j];
-        }
-      }
-    }
+  }
 
-    // Implicit barrier ensures E and F are fully computed
-
-    /* G := E*F - optimized with vectorization */
-    #pragma omp for schedule(static) collapse(2)
-    for (i = 0; i < ni; i++) {
-      for (j = 0; j < nl; j++) {
-        G[i][j] = 0.0;
-      }
-    }
-    
-    #pragma omp for schedule(static)
-    for (i = 0; i < ni; i++) {
+  /* G := E*F avec fusion des initialisations et calculs */
+  #pragma omp parallel for private(i, j, k) schedule(static)
+  for (i = 0; i < ni; i++) {
+    for (j = 0; j < nl; j++) {
+      G[i][j] = 0.0;
       for (k = 0; k < nj; k++) {
-        DATA_TYPE e_ik = E[i][k];
-        #pragma omp simd
-        for (j = 0; j < nl; j++) {
-          G[i][j] += e_ik * F[k][j];
-        }
+        G[i][j] += E[i][k] * F[k][j];
       }
     }
   }
 }
+
 int main(int argc, char** argv)
 {
   /* Retrieve problem size. */

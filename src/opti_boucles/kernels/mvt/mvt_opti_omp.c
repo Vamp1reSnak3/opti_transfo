@@ -20,7 +20,6 @@
 /* Include benchmark-specific header. */
 #include "mvt.h"
 
-
 /* Array initialization. */
 static
 void init_array(int n,
@@ -42,7 +41,6 @@ void init_array(int n,
         A[i][j] = (DATA_TYPE) (i*j % n) / n;
     }
 }
-
 
 /* DCE code. Must scan the entire live-out data.
    Can be used also to check the correctness of the output. */
@@ -71,40 +69,39 @@ void print_array(int n,
   POLYBENCH_DUMP_FINISH;
 }
 
-static void kernel_mvt(int n,
-                      DATA_TYPE POLYBENCH_1D(x1, N, n),
-                      DATA_TYPE POLYBENCH_1D(x2, N, n),
-                      DATA_TYPE POLYBENCH_1D(y_1, N, n),
-                      DATA_TYPE POLYBENCH_1D(y_2, N, n),
-                      DATA_TYPE POLYBENCH_2D(A, N, N, n, n))
+/* Main computational kernel. The whole function will be timed,
+   including the call and return. */
+static
+void kernel_mvt(int n,
+                DATA_TYPE POLYBENCH_1D(x1,N,n),
+                DATA_TYPE POLYBENCH_1D(x2,N,n),
+                DATA_TYPE POLYBENCH_1D(y_1,N,n),
+                DATA_TYPE POLYBENCH_1D(y_2,N,n),
+                DATA_TYPE POLYBENCH_2D(A,N,N,n,n))
 {
-    int i, j;
+  int i, j;
 
 #pragma scop
-    /* Parallélisation de la boucle principale */
-    #pragma omp parallel private(i, j)
-    {
-        /* Première partie : calcul de x1 */
-        #pragma omp for nowait
-        for (i = 0; i < _PB_N; i++) {
-            DATA_TYPE acc = x1[i];
-            #pragma omp simd reduction(+:acc)
-            for (j = 0; j < _PB_N; j++) {
-                acc += A[i][j] * y_1[j];
-            }
-            x1[i] = acc;
+    /* Première partie : calcul de x1 */
+    #pragma omp parallel for private(j) schedule(static)
+    for (i = 0; i < _PB_N; i++) {
+        DATA_TYPE acc = x1[i];
+        #pragma GCC ivdep
+        for (j = 0; j < _PB_N; j++) {
+            acc += A[i][j] * y_1[j];
         }
+        x1[i] = acc;
+    }
 
-        /* Deuxième partie : calcul de x2 */
-        #pragma omp for
-        for (i = 0; i < _PB_N; i++) {
-            DATA_TYPE acc = x2[i];
-            #pragma omp simd reduction(+:acc)
-            for (j = 0; j < _PB_N; j++) {
-                acc += A[j][i] * y_2[j];
-            }
-            x2[i] = acc;
+    /* Deuxième partie : calcul de x2 */
+    #pragma omp parallel for private(j) schedule(static)
+    for (i = 0; i < _PB_N; i++) {
+        DATA_TYPE acc = x2[i];
+        #pragma GCC ivdep
+        for (j = 0; j < _PB_N; j++) {
+            acc += A[j][i] * y_2[j];
         }
+        x2[i] = acc;
     }
 #pragma endscop
 }
@@ -120,7 +117,6 @@ int main(int argc, char** argv)
   POLYBENCH_1D_ARRAY_DECL(x2, DATA_TYPE, N, n);
   POLYBENCH_1D_ARRAY_DECL(y_1, DATA_TYPE, N, n);
   POLYBENCH_1D_ARRAY_DECL(y_2, DATA_TYPE, N, n);
-
 
   /* Initialize array(s). */
   init_array (n,

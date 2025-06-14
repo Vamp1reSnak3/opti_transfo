@@ -70,32 +70,33 @@ void kernel_doitgen(int nr, int nq, int np,
   int r, q, p, s;
 
 #pragma scop
-  #pragma omp parallel private(r, q, s, p)
-  {
-    DATA_TYPE *sum = (DATA_TYPE*) malloc(np * sizeof(DATA_TYPE));
-    #pragma omp for
-    for (r = 0; r < _PB_NR; r++) {
-      for (q = 0; q < _PB_NQ; q++) {
-        for (p = 0; p < _PB_NP; p++)
-          sum[p] = SCALAR_VAL(0.0);
-        
-        for (s = 0; s < _PB_NP; s++) {
-          #pragma omp simd
-          for (p = 0; p < _PB_NP; p++) {
-            sum[p] += A[r][q][s] * C4[s][p];
-          }
+  /* Parallélisation des boucles externes r et q */
+  #pragma omp parallel for private(q, s, p) collapse(2) schedule(static)
+  for (r = 0; r < _PB_NR; r++) {
+    for (q = 0; q < _PB_NQ; q++) {
+      DATA_TYPE sum[_PB_NP];
+      
+      /* Vectorisation de l'initialisation */
+      #pragma GCC ivdep
+      for (p = 0; p < _PB_NP; p++)
+        sum[p] = 0.0;
+
+      /* Fusion des boucles s et p avec vectorisation */
+      for (s = 0; s < _PB_NP; s++) {
+        #pragma GCC ivdep
+        for (p = 0; p < _PB_NP; p++) {
+          sum[p] += A[r][q][s] * C4[s][p];
         }
-        
-        for (p = 0; p < _PB_NP; p++)
-          A[r][q][p] = sum[p];
       }
+
+      /* Vectorisation de la copie finale */
+      #pragma GCC ivdep
+      for (p = 0; p < _PB_NP; p++)
+        A[r][q][p] = sum[p];
     }
-    free(sum);
   }
 #pragma endscop
-
 }
-
 
 int main(int argc, char** argv)
 {

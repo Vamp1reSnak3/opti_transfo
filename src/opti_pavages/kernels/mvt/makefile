@@ -6,4 +6,4 @@ build:
 run:
 	./mvt 2> result_original
 	./mvt_seq 2> result_sequential
-	 OMP_PLACES=cores OMP_PROC_BIND=true OMP_NUM_THREADS=12 ./mvt_omp 2> result_omp
+	OMP_PLACES=cores OMP_PROC_BIND=true OMP_NUM_THREADS=12 ./mvt_omp 2> result_omp

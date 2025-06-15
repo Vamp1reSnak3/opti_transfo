@@ -13,7 +13,6 @@
 #include <unistd.h>
 #include <string.h>
 #include <math.h>
-#include <omp.h>
 
 /* Include polybench common header. */
 #include <polybench.h>
@@ -21,12 +20,13 @@
 /* Include benchmark-specific header. */
 #include "trmm.h"
 
+
 /* Array initialization. */
 static
 void init_array(int m, int n,
-                DATA_TYPE *alpha,
-                DATA_TYPE POLYBENCH_2D(A,M,M,m,m),
-                DATA_TYPE POLYBENCH_2D(B,M,N,m,n))
+		DATA_TYPE *alpha,
+		DATA_TYPE POLYBENCH_2D(A,M,M,m,m),
+		DATA_TYPE POLYBENCH_2D(B,M,N,m,n))
 {
   int i, j;
 
@@ -40,13 +40,15 @@ void init_array(int m, int n,
       B[i][j] = (DATA_TYPE)((n+(i-j)) % n)/n;
     }
  }
+
 }
+
 
 /* DCE code. Must scan the entire live-out data.
    Can be used also to check the correctness of the output. */
 static
 void print_array(int m, int n,
-                 DATA_TYPE POLYBENCH_2D(B,M,N,m,n))
+		 DATA_TYPE POLYBENCH_2D(B,M,N,m,n))
 {
   int i, j;
 
@@ -54,20 +56,21 @@ void print_array(int m, int n,
   POLYBENCH_DUMP_BEGIN("B");
   for (i = 0; i < m; i++)
     for (j = 0; j < n; j++) {
-        if ((i * m + j) % 20 == 0) fprintf (POLYBENCH_DUMP_TARGET, "\n");
-        fprintf (POLYBENCH_DUMP_TARGET, DATA_PRINTF_MODIFIER, B[i][j]);
+	if ((i * m + j) % 20 == 0) fprintf (POLYBENCH_DUMP_TARGET, "\n");
+	fprintf (POLYBENCH_DUMP_TARGET, DATA_PRINTF_MODIFIER, B[i][j]);
     }
   POLYBENCH_DUMP_END("B");
   POLYBENCH_DUMP_FINISH;
 }
 
+
 /* Main computational kernel. The whole function will be timed,
    including the call and return. */
 static
 void kernel_trmm(int m, int n,
-                 DATA_TYPE alpha,
-                 DATA_TYPE POLYBENCH_2D(A,M,M,m,m),
-                 DATA_TYPE POLYBENCH_2D(B,M,N,m,n))
+		 DATA_TYPE alpha,
+		 DATA_TYPE POLYBENCH_2D(A,M,M,m,m),
+		 DATA_TYPE POLYBENCH_2D(B,M,N,m,n))
 {
   int i, j, k;
 
@@ -81,30 +84,21 @@ void kernel_trmm(int m, int n,
 // B is MxN
 #pragma scop
 
-    /* Parallelization with loop reversal and fission */
-    // Main computation loop (reversed i-order for parallelism)
-    #pragma omp parallel for private(j, k) schedule(static)
-    for (i = _PB_M - 1; i >= 0; i--) {
-        for (k = i + 1; k < _PB_M; k++) {
-            // Vectorization hint for inner loop
-            #pragma GCC ivdep
-            for (j = 0; j < _PB_N; j++) {
-                B[i][j] += A[k][i] * B[k][j];
-            }
-        }
-    }
-    
-    // Separate alpha multiplication loop
-    #pragma omp parallel for private(j) schedule(static)
-    for (i = 0; i < _PB_M; i++) {
-        #pragma GCC ivdep
-        for (j = 0; j < _PB_N; j++) {
-            B[i][j] = alpha * B[i][j];
-        }
-    }
+for (i = 0; i < _PB_M; i++)
+  for (k = i+1; k < _PB_M; k++)
+    #pragma GCC ivdep
+    #pragma parallel for reduction (+:B[i][j]) schedule(guided)
+    for (j = 0; j < _PB_N; j++)
+      B[i][j] += A[k][i] * B[k][j];
+#pragma omp parallel for collapse(2) schedule(guided)
+for (i = 0; i < _PB_M; i++)
+  for (j = 0; j < _PB_N; j++)
+    B[i][j] = alpha * B[i][j];
 
 #pragma endscop
+
 }
+
 
 int main(int argc, char** argv)
 {

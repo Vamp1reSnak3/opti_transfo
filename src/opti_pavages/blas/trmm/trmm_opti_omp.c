@@ -13,7 +13,6 @@
 #include <unistd.h>
 #include <string.h>
 #include <math.h>
-#include <omp.h>
 
 /* Include polybench common header. */
 #include <polybench.h>
@@ -25,9 +24,9 @@
 /* Array initialization. */
 static
 void init_array(int m, int n,
-                DATA_TYPE *alpha,
-                DATA_TYPE POLYBENCH_2D(A,M,M,m,m),
-                DATA_TYPE POLYBENCH_2D(B,M,N,m,n))
+		DATA_TYPE *alpha,
+		DATA_TYPE POLYBENCH_2D(A,M,M,m,m),
+		DATA_TYPE POLYBENCH_2D(B,M,N,m,n))
 {
   int i, j;
 
@@ -49,7 +48,7 @@ void init_array(int m, int n,
    Can be used also to check the correctness of the output. */
 static
 void print_array(int m, int n,
-                 DATA_TYPE POLYBENCH_2D(B,M,N,m,n))
+		 DATA_TYPE POLYBENCH_2D(B,M,N,m,n))
 {
   int i, j;
 
@@ -57,8 +56,8 @@ void print_array(int m, int n,
   POLYBENCH_DUMP_BEGIN("B");
   for (i = 0; i < m; i++)
     for (j = 0; j < n; j++) {
-        if ((i * m + j) % 20 == 0) fprintf (POLYBENCH_DUMP_TARGET, "\n");
-        fprintf (POLYBENCH_DUMP_TARGET, DATA_PRINTF_MODIFIER, B[i][j]);
+	if ((i * m + j) % 20 == 0) fprintf (POLYBENCH_DUMP_TARGET, "\n");
+	fprintf (POLYBENCH_DUMP_TARGET, DATA_PRINTF_MODIFIER, B[i][j]);
     }
   POLYBENCH_DUMP_END("B");
   POLYBENCH_DUMP_FINISH;
@@ -69,9 +68,9 @@ void print_array(int m, int n,
    including the call and return. */
 static
 void kernel_trmm(int m, int n,
-                 DATA_TYPE alpha,
-                 DATA_TYPE POLYBENCH_2D(A,M,M,m,m),
-                 DATA_TYPE POLYBENCH_2D(B,M,N,m,n))
+		 DATA_TYPE alpha,
+		 DATA_TYPE POLYBENCH_2D(A,M,M,m,m),
+		 DATA_TYPE POLYBENCH_2D(B,M,N,m,n))
 {
   int i, j, k;
 
@@ -85,23 +84,16 @@ void kernel_trmm(int m, int n,
 // B is MxN
 #pragma scop
 
-// Fusion des boucles pour parallélisation efficace
-#pragma omp parallel private(i, j, k)
-{
-    #pragma omp for
-    for (i = 0; i < _PB_M; i++) {
-        // Fusion des deux opérations (mise à jour et scaling) pour la même ligne i
-        for (k = i+1; k < _PB_M; k++) {
-            for (j = 0; j < _PB_N; j++) {
-                B[i][j] += A[k][i] * B[k][j];
-            }
-        }
-        // Scaling intégré dans la même boucle externe
-        for (j = 0; j < _PB_N; j++) {
-            B[i][j] = alpha * B[i][j];
-        }
-    }
-}
+for (i = 0; i < _PB_M; i++)
+  for (k = i+1; k < _PB_M; k++)
+    #pragma GCC ivdep
+    for (j = 0; j < _PB_N; j++)
+      B[i][j] += A[k][i] * B[k][j];
+#pragma omp parallel for collapse(2) schedule(guided)
+for (i = 0; i < _PB_M; i++)
+  for (j = 0; j < _PB_N; j++)
+    B[i][j] = alpha * B[i][j];
+
 #pragma endscop
 
 }

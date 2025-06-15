@@ -78,36 +78,43 @@ void kernel_3mm(int ni, int nj, int nk, int nl, int nm,
 {
   int i, j, k;
 
-  #pragma omp parallel private(i, j, k)
-  {
-    /* E := A*B */
-    #pragma omp for schedule(static) collapse(2)
-    for (i = 0; i < ni; i++)
+  /* E := A*B avec échange de boucles pour meilleure localité */
+  #pragma omp parallel for private(i, j, k) schedule(static)
+  for (i = 0; i < ni; i++) {
+    for (j = 0; j < nj; j++) {
+      E[i][j] = 0.0;
+    }
+    for (k = 0; k < nk; k++) {
+    #pragma GCC ivdep
       for (j = 0; j < nj; j++) {
-        E[i][j] = 0.0;
-        for (k = 0; k < nk; k++)
-          E[i][j] += A[i][k] * B[k][j];
+        E[i][j] += A[i][k] * B[k][j];
       }
-    
-    /* F := C*D */
-    #pragma omp for schedule(static) collapse(2)
-    for (i = 0; i < nj; i++)
+    }
+  }
+
+  /* F := C*D avec échange de boucles pour meilleure localité */
+  #pragma omp parallel for private(i, j, k) schedule(static)
+  for (i = 0; i < nj; i++) {
+    for (j = 0; j < nl; j++) {
+      F[i][j] = 0.0;
+    }
+    for (k = 0; k < nm; k++) {
+      #pragma GCC ivdep
       for (j = 0; j < nl; j++) {
-        F[i][j] = 0.0;
-        for (k = 0; k < nm; k++)
-          F[i][j] += C[i][k] * D[k][j];
+        F[i][j] += C[i][k] * D[k][j];
       }
-    
-    // Implicit barrier ensures E and F are fully computed
-    
-    /* G := E*F */
-    #pragma omp for schedule(static) collapse(2)
-    for (i = 0; i < ni; i++)
-      for (j = 0; j < nl; j++) {
-        G[i][j] = 0.0;
-        for (k = 0; k < nj; k++)
-          G[i][j] += E[i][k] * F[k][j];
+    }
+  }
+
+  /* G := E*F avec fusion des initialisations et calculs */
+  #pragma omp parallel for private(i, j, k) schedule(static)
+  for (i = 0; i < ni; i++) {
+    for (j = 0; j < nl; j++) {
+      G[i][j] = 0.0;
+      for (k = 0; k < nj; k++) {
+        G[i][j] += E[i][k] * F[k][j];
       }
+    }
   }
 }
 

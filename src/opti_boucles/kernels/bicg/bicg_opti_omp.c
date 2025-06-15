@@ -1,4 +1,4 @@
-/**
+/*
  * This version is stamped on May 10, 2016
  *
  * Contact:
@@ -13,7 +13,6 @@
 #include <unistd.h>
 #include <string.h>
 #include <math.h>
-#include <omp.h>
 
 /* Include polybench common header. */
 #include <polybench.h>
@@ -21,18 +20,18 @@
 /* Include benchmark-specific header. */
 #include "bicg.h"
 
+
 /* Array initialization. */
 static
 void init_array (int m, int n,
-                 DATA_TYPE POLYBENCH_2D(A,N,M,n,m),
-                 DATA_TYPE POLYBENCH_1D(r,N,n),
-                 DATA_TYPE POLYBENCH_1D(p,M,m))
+		 DATA_TYPE POLYBENCH_2D(A,N,M,n,m),
+		 DATA_TYPE POLYBENCH_1D(r,N,n),
+		 DATA_TYPE POLYBENCH_1D(p,M,m))
 {
   int i, j;
 
   for (i = 0; i < m; i++)
     p[i] = (DATA_TYPE)(i % m) / m;
-
   for (i = 0; i < n; i++) {
     r[i] = (DATA_TYPE)(i % n) / n;
     for (j = 0; j < m; j++)
@@ -40,11 +39,13 @@ void init_array (int m, int n,
   }
 }
 
-/* DCE code. Must scan the entire live-out data. */
+
+/* DCE code. Must scan the entire live-out data.
+   Can be used also to check the correctness of the output. */
 static
 void print_array(int m, int n,
-                 DATA_TYPE POLYBENCH_1D(s,M,m),
-                 DATA_TYPE POLYBENCH_1D(q,N,n))
+		 DATA_TYPE POLYBENCH_1D(s,M,m),
+		 DATA_TYPE POLYBENCH_1D(q,N,n))
 
 {
   int i;
@@ -65,6 +66,7 @@ void print_array(int m, int n,
   POLYBENCH_DUMP_FINISH;
 }
 
+
 /* Main computational kernel. The whole function will be timed,
    including the call and return. */
 static
@@ -78,27 +80,37 @@ void kernel_bicg(int m, int n,
   int i, j;
 
 #pragma scop
-  #pragma omp GCC ivdep parallel for schedule(static)
-  for (j = 0; j < m; j++)
-    s[j] = 0.0;
 
-  #pragma omp parallel for reduction(+:s[0:m]) private(j)
-  for (i = 0; i < n; i++) {
-    DATA_TYPE q_temp = 0.0;
-    DATA_TYPE r_i = r[i];
-    
-    #pragma GCC ivdep
-    for (j = 0; j < m; j++) {
-        DATA_TYPE a_val = A[i][j];
-        s[j] += r_i * a_val;
-        q_temp += a_val * p[j];
-    }
-    
-    q[i] = q_temp;
-  }
-#pragma endscop
+#pragma omp parallel for
+for (i = 0; i < m; i++) {
+    s[i] = 0;
 }
 
+#pragma omp parallel for private(j)
+for (i = 0; i < n; i++) {
+    double r_i = r[i];
+    double q_acc = 0;
+    
+    for (j = 0; j < m; j++) {
+        double a_val = A[i][j];
+        q_acc += a_val * p[j];
+        
+        A[i][j] = r_i * a_val;  // Réutilisation du tableau A
+    }
+    q[i] = q_acc;
+}
+
+#pragma omp parallel for
+for (j = 0; j < m; j++) {
+    double s_acc = 0;
+    for (i = 0; i < n; i++) {
+        s_acc += A[i][j];
+    }
+    s[j] = s_acc;
+}
+
+#pragma endscop
+}
 int main(int argc, char** argv)
 {
   /* Retrieve problem size. */
@@ -114,20 +126,20 @@ int main(int argc, char** argv)
 
   /* Initialize array(s). */
   init_array (m, n,
-              POLYBENCH_ARRAY(A),
-              POLYBENCH_ARRAY(r),
-              POLYBENCH_ARRAY(p));
+	      POLYBENCH_ARRAY(A),
+	      POLYBENCH_ARRAY(r),
+	      POLYBENCH_ARRAY(p));
 
   /* Start timer. */
   polybench_start_instruments;
 
   /* Run kernel. */
   kernel_bicg (m, n,
-               POLYBENCH_ARRAY(A),
-               POLYBENCH_ARRAY(s),
-               POLYBENCH_ARRAY(q),
-               POLYBENCH_ARRAY(p),
-               POLYBENCH_ARRAY(r));
+	       POLYBENCH_ARRAY(A),
+	       POLYBENCH_ARRAY(s),
+	       POLYBENCH_ARRAY(q),
+	       POLYBENCH_ARRAY(p),
+	       POLYBENCH_ARRAY(r));
 
   /* Stop and print timer. */
   polybench_stop_instruments;

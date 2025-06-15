@@ -13,6 +13,7 @@
 #include <unistd.h>
 #include <string.h>
 #include <math.h>
+#include <omp.h>
 
 /* Include polybench common header. */
 #include <polybench.h>
@@ -79,7 +80,6 @@ void kernel_symm(int m, int n,
                  DATA_TYPE POLYBENCH_2D(B,M,N,m,n))
 {
   int i, j, k;
-  DATA_TYPE temp2;
 
 //BLAS PARAMS
 //SIDE = 'L'
@@ -90,19 +90,29 @@ void kernel_symm(int m, int n,
 // C is MxN
 //note that due to Fortran array layout, the code below more closely resembles upper triangular case in BLAS
 #pragma scop
-   for (i = 0; i < _PB_M; i++)
-#pragma omp parallel for private(temp2, k)
-      for (j = 0; j < _PB_N; j++ )
-      {
-        temp2 = 0;
+    for (i = 0; i < _PB_M; i++) {
+        // Échange boucles k/j pour vectorisation et localité
         for (k = 0; k < i; k++) {
-           C[k][j] += alpha*B[i][j] * A[i][k];
+            // Vectorisation explicite avec ivdep
+            #pragma GCC ivdep
+            for (j = 0; j < _PB_N; j++) {
+                C[k][j] += alpha * B[i][j] * A[i][k];
+            }
         }
-        for (k = 0; k < i; k++) {
-           temp2 += B[k][j] * A[i][k];
+
+        // Parallélisation OpenMP + vectorisation
+        #pragma omp parallel for private(k)
+        for (j = 0; j < _PB_N; j++) {
+            DATA_TYPE temp2 = 0;
+            
+            // Vectorisation de la réduction
+            #pragma GCC ivdep
+            for (k = 0; k < i; k++) {
+                temp2 += B[k][j] * A[i][k];
+            }
+            C[i][j] = beta * C[i][j] + alpha * B[i][j] * A[i][i] + alpha * temp2;
         }
-        C[i][j] = beta * C[i][j] + alpha*B[i][j] * A[i][i] + alpha * temp2;
-     }
+    }
 #pragma endscop
 
 }

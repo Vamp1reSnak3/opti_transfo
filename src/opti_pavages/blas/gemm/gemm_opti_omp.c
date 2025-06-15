@@ -36,17 +36,14 @@ void init_array(int ni, int nj, int nk,
 
   *alpha = 1.5;
   *beta = 1.2;
-  #pragma omp parallel for private(j) schedule(static)
   for (i = 0; i < ni; i++)
     for (j = 0; j < nj; j++)
       C[i][j] = (DATA_TYPE) ((i*j+1) % ni) / ni;
-  
-  #pragma omp parallel for private(j) schedule(static)
+
   for (i = 0; i < ni; i++)
     for (j = 0; j < nk; j++)
       A[i][j] = (DATA_TYPE) (i*(j+1) % nk) / nk;
-  
-  #pragma omp parallel for private(j) schedule(static)
+
   for (i = 0; i < nk; i++)
     for (j = 0; j < nj; j++)
       B[i][j] = (DATA_TYPE) (i*(j+2) % nj) / nj;
@@ -70,9 +67,6 @@ void print_array(int ni, int nj,
   POLYBENCH_DUMP_END("C");
   POLYBENCH_DUMP_FINISH;
 }
-
-/* Main computational kernel. The whole function will be timed,
-   including the call and return. */
 static
 void kernel_gemm(int ni, int nj, int nk,
                  DATA_TYPE alpha,
@@ -83,36 +77,29 @@ void kernel_gemm(int ni, int nj, int nk,
 {
   int i, j, k;
 
-  /* BLAS PARAMS
-     TRANSA = 'N'
-     TRANSB = 'N'
-     => Form C := alpha*A*B + beta*C,
-     A is NIxNK
-     B is NKxNJ
-     C is NIxNJ */
-
 #pragma scop
-  /* Transformations appliquées :
-     1. Échange des boucles k et j pour améliorer la localité des données
-     2. Fusion des phases de calcul (initialisation et accumulation)
-     3. Parallélisation OpenMP de la boucle externe i */
+  // Étape 1: Multiplication par beta (vectorisée avec ivdep)
+  #pragma omp parallel for private(j) schedule(static)
+  for (i = 0; i < _PB_NI; i++) {
+    #pragma GCC ivdep
+    for (j = 0; j < _PB_NJ; j++) {
+      C[i][j] *= beta;
+    }
+  }
 
+  // Étape 2: Accumulation alpha*A*B (vectorisée avec ivdep)
   #pragma omp parallel for private(j, k) schedule(static)
   for (i = 0; i < _PB_NI; i++) {
     for (k = 0; k < _PB_NK; k++) {
-      DATA_TYPE alpha_A_ik = alpha * A[i][k];
+      const DATA_TYPE alpha_A_ik = alpha * A[i][k];
+      #pragma GCC ivdep
       for (j = 0; j < _PB_NJ; j++) {
-        if (k == 0) {
-          C[i][j] = beta * C[i][j] + alpha_A_ik * B[k][j];
-        } else {
-          C[i][j] += alpha_A_ik * B[k][j];
-        }
+        C[i][j] += alpha_A_ik * B[k][j];
       }
     }
   }
 #pragma endscop
 }
-
 int main(int argc, char** argv)
 {
   /* Retrieve problem size. */
@@ -158,3 +145,4 @@ int main(int argc, char** argv)
 
   return 0;
 }
+

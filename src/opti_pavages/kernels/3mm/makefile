@@ -6,4 +6,4 @@ build:
 run:
 	./3mm 2> result_original
 	./3mm_seq 2> result_sequential
-	OMP_PLACES=cores OMP_PROC_BIND=true ./3mm_omp 2> result_omp
+	OMP_NUM_THREADS=12 OMP_PLACES=cores OMP_PROC_BIND=true ./3mm_omp 2> result_omp

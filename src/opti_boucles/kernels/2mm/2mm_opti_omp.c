@@ -96,6 +96,7 @@ void kernel_2mm(int ni, int nj, int nk, int nl,
     #pragma omp for schedule(static)
     for (i = 0; i < ni; i++) {
       for (k = 0; k < nk; k++) {
+      #pragma GCC ivdep
         for (j = 0; j < nj; j++) {
           tmp[i][j] += alpha * A[i][k] * B[k][j];
         }
@@ -110,6 +111,7 @@ void kernel_2mm(int ni, int nj, int nk, int nl,
       }
       
       for (k = 0; k < nj; k++) {
+      #pragma GCC ivdep
         for (j = 0; j < nl; j++) {
           D[i][j] += tmp[i][k] * C[k][j];
         }

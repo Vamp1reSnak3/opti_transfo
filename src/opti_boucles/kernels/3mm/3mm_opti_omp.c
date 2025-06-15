@@ -85,6 +85,7 @@ void kernel_3mm(int ni, int nj, int nk, int nl, int nm,
       E[i][j] = 0.0;
     }
     for (k = 0; k < nk; k++) {
+    #pragma GCC ivdep
       for (j = 0; j < nj; j++) {
         E[i][j] += A[i][k] * B[k][j];
       }
@@ -98,6 +99,7 @@ void kernel_3mm(int ni, int nj, int nk, int nl, int nm,
       F[i][j] = 0.0;
     }
     for (k = 0; k < nm; k++) {
+      #pragma GCC ivdep
       for (j = 0; j < nl; j++) {
         F[i][j] += C[i][k] * D[k][j];
       }

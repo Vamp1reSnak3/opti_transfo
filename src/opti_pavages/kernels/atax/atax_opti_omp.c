@@ -13,13 +13,14 @@
 #include <unistd.h>
 #include <string.h>
 #include <math.h>
-#include <omp.h>
+#include <stdlib.h> // Ajouté pour calloc/free
 
 /* Include polybench common header. */
 #include <polybench.h>
 
 /* Include benchmark-specific header. */
 #include "atax.h"
+
 
 /* Array initialization. */
 static
@@ -37,6 +38,7 @@ void init_array (int m, int n,
     for (j = 0; j < n; j++)
       A[i][j] = (DATA_TYPE) ((i+j) % n) / (5*m);
 }
+
 
 /* DCE code. Must scan the entire live-out data.
    Can be used also to check the correctness of the output. */
@@ -57,6 +59,7 @@ void print_array(int n,
   POLYBENCH_DUMP_FINISH;
 }
 
+
 /* Main computational kernel. The whole function will be timed,
    including the call and return. */
 static
@@ -68,34 +71,46 @@ void kernel_atax(int m, int n,
 {
   int i, j;
 
-#pragma scop
-  // Initialize y to 0 in parallel
+  /* Initialisation parallèle de y */
   #pragma omp parallel for schedule(static)
-  for (i = 0; i < _PB_N; i++)
+  for (i = 0; i < n; i++)
     y[i] = 0;
 
-  // Main computation with OpenMP parallelization
+  /* Parallélisation des opérations principales */
   #pragma omp parallel private(i, j)
   {
-    // Step 1: Compute tmp = A*x
+    /* Tableau privé pour éviter les conflits d'écriture sur y */
+    DATA_TYPE *y_priv = (DATA_TYPE*) calloc(n, sizeof(DATA_TYPE));
+    
     #pragma omp for schedule(static)
-    for (i = 0; i < _PB_M; i++) {
-        tmp[i] = SCALAR_VAL(0.0);
-        for (j = 0; j < _PB_N; j++) {
-            tmp[i] += A[i][j] * x[j];
-        }
+    for (i = 0; i < m; i++) {
+      tmp[i] = 0.0;
+      
+      /* Vectorisation avec ivdep - calcul de tmp[i] */
+      #pragma GCC ivdep
+      for (j = 0; j < n; j++) {
+        tmp[i] += A[i][j] * x[j];
+      }
+      
+      /* Vectorisation avec ivdep - mise à jour de y_priv */
+      #pragma GCC ivdep
+      for (j = 0; j < n; j++) {
+        y_priv[j] += A[i][j] * tmp[i];
+      }
+    }
+
+    /* Réduction des résultats privés dans y */
+    #pragma omp critical
+    {
+      for (j = 0; j < n; j++) {
+        y[j] += y_priv[j];
+      }
     }
     
-    // Step 2: Compute y = A^T * tmp with reduction
-    #pragma omp for schedule(static) reduction(+:y[0:_PB_N])
-    for (i = 0; i < _PB_M; i++) {
-        for (j = 0; j < _PB_N; j++) {
-            y[j] += A[i][j] * tmp[i];
-        }
-    }
+    free(y_priv);
   }
-#pragma endscop
 }
+
 
 int main(int argc, char** argv)
 {

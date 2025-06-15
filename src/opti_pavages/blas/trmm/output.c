@@ -132,15 +132,15 @@ void kernel_trmm(int m, int n,
 if ((_PB_M >= 1) && (_PB_N >= 1)) {
   if (_PB_M >= 2) {
     lbp=0;
-    ubp=floord(_PB_N-1,128);
+    ubp=floord(_PB_N-1,512);
 #pragma omp parallel for private(lbv,ubv,t3,t4,t5,t6,t7)
     for (t2=lbp;t2<=ubp;t2++) {
-      for (t3=0;t3<=floord(_PB_M-2,2);t3++) {
-        for (t4=t3;t4<=floord(_PB_M-1,2);t4++) {
-          for (t5=2*t3;t5<=min(2*t4,2*t3+1);t5++) {
-            for (t6=max(2*t4,t5+1);t6<=min(_PB_M-1,2*t4+1);t6++) {
-              lbv=128*t2;
-              ubv=min(_PB_N-1,128*t2+127);
+      for (t3=0;t3<=floord(_PB_M-2,512);t3++) {
+        for (t4=t3;t4<=floord(_PB_M-1,512);t4++) {
+          for (t5=512*t3;t5<=min(min(_PB_M-2,512*t3+511),512*t4+510);t5++) {
+            for (t6=max(512*t4,t5+1);t6<=min(_PB_M-1,512*t4+511);t6++) {
+              lbv=512*t2;
+              ubv=min(_PB_N-1,512*t2+511);
 #pragma ivdep
 #pragma vector always
               for (t7=lbv;t7<=ubv;t7++) {
@@ -153,13 +153,13 @@ if ((_PB_M >= 1) && (_PB_N >= 1)) {
     }
   }
   lbp=0;
-  ubp=floord(_PB_M-1,128);
+  ubp=floord(_PB_M-1,512);
 #pragma omp parallel for private(lbv,ubv,t3,t4,t5,t6,t7)
   for (t2=lbp;t2<=ubp;t2++) {
-    for (t3=0;t3<=floord(_PB_N-1,2);t3++) {
-      for (t4=128*t2;t4<=min(_PB_M-1,128*t2+127);t4++) {
-        lbv=2*t3;
-        ubv=min(_PB_N-1,2*t3+1);
+    for (t3=0;t3<=floord(_PB_N-1,512);t3++) {
+      for (t4=512*t2;t4<=min(_PB_M-1,512*t2+511);t4++) {
+        lbv=512*t3;
+        ubv=min(_PB_N-1,512*t3+511);
 #pragma ivdep
 #pragma vector always
         for (t5=lbv;t5<=ubv;t5++) {

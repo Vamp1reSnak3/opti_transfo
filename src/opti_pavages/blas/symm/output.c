@@ -1,3 +1,4 @@
+#include <omp.h>
 #include <math.h>
 #define ceild(n,d)  ceil(((double)(n))/((double)(d)))
 #define floord(n,d) floor(((double)(n))/((double)(d)))
@@ -132,6 +133,7 @@ void kernel_symm(int m, int n,
    - 3 additional Zanabazar Square characters */
 /* We do not support C11 <threads.h>.  */
   int t1, t2, t3, t4;
+ int lb, ub, lbp, ubp, lb2, ub2;
  register int lbv, ubv;
 /* Start of CLooG code */
 if ((_PB_M >= 1) && (_PB_N >= 1)) {

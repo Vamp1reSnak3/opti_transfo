@@ -57,7 +57,7 @@ def build_tile_file(combo):
 def call_pluto():
     """Génère PLUTO_OUT à partir du fichier SOURCE."""
     run_cmd(["polycc", "--parallel", "--tile", str(SOURCE), "-o", str(PLUTO_OUT)],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, "-lm")
 
 def compile_code():
     """Compile avec les flags Polybench standards."""
@@ -73,10 +73,10 @@ def compile_code():
         "-DLARGE_DATASET",
         "-DPOLYBENCH_DUMP_ARRAYS",
         str(PLUTO_OUT),  # optimized.c
-        "-o", str(EXE)
+        "-o", str(EXE),
+        "-lm"
     ]
     run_cmd(cmd)
-
 def exec_and_time():
     """Exécute le programme, écrit stderr dans resultP et affiche stdout."""
     exe_path = EXE.resolve()

@@ -78,7 +78,6 @@ void kernel_3mm(int ni, int nj, int nk, int nl, int nm,
 {
   int i, j, k;
 
-  /* E := A*B avec échange de boucles pour meilleure localité */
   #pragma omp parallel for private(i, j, k) schedule(static)
   for (i = 0; i < ni; i++) {
     for (j = 0; j < nj; j++) {
@@ -92,7 +91,6 @@ void kernel_3mm(int ni, int nj, int nk, int nl, int nm,
     }
   }
 
-  /* F := C*D avec échange de boucles pour meilleure localité */
   #pragma omp parallel for private(i, j, k) schedule(static)
   for (i = 0; i < nj; i++) {
     for (j = 0; j < nl; j++) {
@@ -106,7 +104,6 @@ void kernel_3mm(int ni, int nj, int nk, int nl, int nm,
     }
   }
 
-  /* G := E*F avec fusion des initialisations et calculs */
   #pragma omp parallel for private(i, j, k) schedule(static)
   for (i = 0; i < ni; i++) {
     for (j = 0; j < nl; j++) {

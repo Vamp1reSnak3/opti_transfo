@@ -70,18 +70,15 @@ void kernel_doitgen(int nr, int nq, int np,
   int r, q, p, s;
 
 #pragma scop
-  /* Parallélisation des boucles externes r et q */
   #pragma omp parallel for private(q, s, p) collapse(2) schedule(static)
   for (r = 0; r < _PB_NR; r++) {
     for (q = 0; q < _PB_NQ; q++) {
       DATA_TYPE sum[_PB_NP];
       
-      /* Vectorisation de l'initialisation */
       #pragma GCC ivdep
       for (p = 0; p < _PB_NP; p++)
         sum[p] = 0.0;
 
-      /* Fusion des boucles s et p avec vectorisation */
       for (s = 0; s < _PB_NP; s++) {
         #pragma GCC ivdep
         for (p = 0; p < _PB_NP; p++) {
@@ -89,7 +86,6 @@ void kernel_doitgen(int nr, int nq, int np,
         }
       }
 
-      /* Vectorisation de la copie finale */
       #pragma GCC ivdep
       for (p = 0; p < _PB_NP; p++)
         A[r][q][p] = sum[p];

@@ -78,7 +78,6 @@ void kernel_gemm(int ni, int nj, int nk,
   int i, j, k;
 
 #pragma scop
-  // Étape 1: Multiplication par beta (vectorisée avec ivdep)
   #pragma omp parallel for private(j) schedule(static)
   for (i = 0; i < _PB_NI; i++) {
     #pragma GCC ivdep
@@ -87,7 +86,6 @@ void kernel_gemm(int ni, int nj, int nk,
     }
   }
 
-  // Étape 2: Accumulation alpha*A*B (vectorisée avec ivdep)
   #pragma omp parallel for private(j, k) schedule(static)
   for (i = 0; i < _PB_NI; i++) {
     for (k = 0; k < _PB_NK; k++) {

@@ -82,17 +82,14 @@ void kernel_2mm(int ni, int nj, int nk, int nl,
 {
   int i, j, k;
 
-  /* Version parallèle avec transformations de boucles */
   #pragma omp parallel private(i, j, k)
   {
-    /* Initialisation parallèle de tmp */
     #pragma omp for schedule(static)
     for (i = 0; i < ni; i++)
       for (j = 0; j < nj; j++)
         tmp[i][j] = 0.0;
 
     /* D := alpha*A*B*C + beta*D */
-    /* Calcul de tmp = alpha * A * B (interchange k-j) */
     #pragma omp for schedule(static)
     for (i = 0; i < ni; i++) {
       for (k = 0; k < nk; k++) {
@@ -103,7 +100,6 @@ void kernel_2mm(int ni, int nj, int nk, int nl,
       }
     }
 
-    /* Mise à jour de D = beta * D + tmp * C (interchange k-j) */
     #pragma omp for schedule(static)
     for (i = 0; i < ni; i++) {
       for (j = 0; j < nl; j++) {

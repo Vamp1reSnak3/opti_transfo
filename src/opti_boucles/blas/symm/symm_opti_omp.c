@@ -91,21 +91,17 @@ void kernel_symm(int m, int n,
 //note that due to Fortran array layout, the code below more closely resembles upper triangular case in BLAS
 #pragma scop
     for (i = 0; i < _PB_M; i++) {
-        // Échange boucles k/j pour vectorisation et localité
         for (k = 0; k < i; k++) {
-            // Vectorisation explicite avec ivdep
             #pragma GCC ivdep
             for (j = 0; j < _PB_N; j++) {
                 C[k][j] += alpha * B[i][j] * A[i][k];
             }
         }
 
-        // Parallélisation OpenMP + vectorisation
         #pragma omp parallel for private(k)
         for (j = 0; j < _PB_N; j++) {
             DATA_TYPE temp2 = 0;
             
-            // Vectorisation de la réduction
             #pragma GCC ivdep
             for (k = 0; k < i; k++) {
                 temp2 += B[k][j] * A[i][k];

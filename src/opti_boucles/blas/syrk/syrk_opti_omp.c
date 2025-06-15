@@ -84,7 +84,6 @@ void kernel_syrk(int n, int m,
 //A is NxM
 //C is NxN
 #pragma scop
-  /* Step 1: Multiply lower triangular part of C by beta (parallelized) */
   #pragma omp parallel for private(j) schedule(static)
   for (i = 0; i < _PB_N; i++) {
     #pragma GCC ivdep
@@ -93,13 +92,11 @@ void kernel_syrk(int n, int m,
     }
   }
 
-  /* Step 2: Compute alpha * A * A^T and add to C (parallelized and vectorized) */
   #pragma omp parallel for private(i, k, j) schedule(dynamic, 16)
   for (j = 0; j < _PB_N; j++) {
     for (i = j; i < _PB_N; i++) {
       DATA_TYPE tmp = 0.0;
       
-      /* Vectorized reduction loop */
       #pragma omp parallel for reduction(+:tmp)
       for (k = 0; k < _PB_M; k++) {
         tmp += A[i][k] * A[j][k];

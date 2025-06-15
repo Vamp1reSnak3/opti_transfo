@@ -78,10 +78,8 @@ void kernel_trmm(int m, int n,
   {
     int i, j, k;
     for (i = 0; i < _PB_M; i++) {
-      // Boucle externe parallélisée avec vectorisation
       #pragma omp for schedule(static)
       for (j = 0; j < _PB_N; j++) {
-        // Vectorisation de la boucle interne
         DATA_TYPE tmp = B[i][j];
         #pragma omp simd reduction(+:tmp)
         for (k = i+1; k < _PB_M; k++) {

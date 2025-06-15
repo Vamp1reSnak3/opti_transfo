@@ -84,7 +84,6 @@ static void kernel_gemver(int n,
     int i, j;
 
 #pragma scop
-    // Step 1: Fused matrix update with vectorization
     #pragma omp parallel for private(j) schedule(static)
     for (i = 0; i < _PB_N; i++)
     {
@@ -98,7 +97,6 @@ static void kernel_gemver(int n,
         }
     }
 
-    // Steps 2-3: Corrected matrix-vector multiplication without data races
     #pragma omp parallel for private(i) schedule(static)
     for (j = 0; j < _PB_N; j++)
     {
@@ -111,7 +109,6 @@ static void kernel_gemver(int n,
         x[j] = z[j] + beta * tmp;
     }
 
-    // Step 4: Matrix-vector product with vectorization
     #pragma omp parallel for private(j) schedule(static)
     for (i = 0; i < _PB_N; i++)
     {

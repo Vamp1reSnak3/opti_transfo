@@ -82,7 +82,6 @@ void kernel_mvt(int n,
   int i, j;
 
 #pragma scop
-    /* Première partie : calcul de x1 */
     #pragma omp parallel for private(j) schedule(static)
     for (i = 0; i < _PB_N; i++) {
         DATA_TYPE acc = x1[i];
@@ -93,7 +92,6 @@ void kernel_mvt(int n,
         x1[i] = acc;
     }
 
-    /* Deuxième partie : calcul de x2 */
     #pragma omp parallel for private(j) schedule(static)
     for (i = 0; i < _PB_N; i++) {
         DATA_TYPE acc = x2[i];

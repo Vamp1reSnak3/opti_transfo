@@ -71,35 +71,29 @@ void kernel_atax(int m, int n,
 {
   int i, j;
 
-  /* Initialisation parallèle de y */
   #pragma omp parallel for schedule(static)
   for (i = 0; i < n; i++)
     y[i] = 0;
 
-  /* Parallélisation des opérations principales */
   #pragma omp parallel private(i, j)
   {
-    /* Tableau privé pour éviter les conflits d'écriture sur y */
     DATA_TYPE *y_priv = (DATA_TYPE*) calloc(n, sizeof(DATA_TYPE));
     
     #pragma omp for schedule(static)
     for (i = 0; i < m; i++) {
       tmp[i] = 0.0;
       
-      /* Vectorisation avec ivdep - calcul de tmp[i] */
       #pragma GCC ivdep
       for (j = 0; j < n; j++) {
         tmp[i] += A[i][j] * x[j];
       }
       
-      /* Vectorisation avec ivdep - mise à jour de y_priv */
       #pragma GCC ivdep
       for (j = 0; j < n; j++) {
         y_priv[j] += A[i][j] * tmp[i];
       }
     }
 
-    /* Réduction des résultats privés dans y */
     #pragma omp critical
     {
       for (j = 0; j < n; j++) {

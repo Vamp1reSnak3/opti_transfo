@@ -75,7 +75,7 @@ def compile_code():
         str(PLUTO_OUT),  # optimized.c
         "-o", str(EXE),
         "-lm"
-    ]
+        ]
     run_cmd(cmd)
 
 def exec_and_time():

@@ -1,3 +1,4 @@
+#include <omp.h>
 #include <math.h>
 #define ceild(n,d)  ceil(((double)(n))/((double)(d)))
 #define floord(n,d) floor(((double)(n))/((double)(d)))
@@ -127,42 +128,145 @@ void kernel_2mm(int ni, int nj, int nk, int nl,
    - 3 additional Zanabazar Square characters */
 /* We do not support C11 <threads.h>.  */
   int t1, t2, t3, t4, t5, t6, t7, t8, t9;
+ int lb, ub, lbp, ubp, lb2, ub2;
  register int lbv, ubv;
 /* Start of CLooG code */
 if (_PB_NI >= 1) {
-  for (t2=0;t2<=_PB_NI-1;t2++) {
+  lbp=0;
+  ubp=floord(_PB_NI-1,8);
+#pragma omp parallel for private(lbv,ubv,t3,t4,t5,t6,t7,t8,t9)
+  for (t2=lbp;t2<=ubp;t2++) {
     if ((_PB_NJ >= 0) && (_PB_NL >= 0)) {
-      for (t3=0;t3<=_PB_NJ+_PB_NL-1;t3++) {
-        if (t3 <= _PB_NL-1) {
-          D[t2][t3] *= beta;;
+      for (t3=0;t3<=floord(_PB_NJ+_PB_NL-1,2);t3++) {
+        if ((_PB_NJ >= _PB_NL+1) && (2*t3 == _PB_NL-1)) {
+          for (t4=8*t2;t4<=min(_PB_NI-1,8*t2+7);t4++) {
+            if ((_PB_NL+1)%2 == 0) {
+              D[t4][(_PB_NL-1)] *= beta;;
+            }
+            if ((_PB_NL+1)%2 == 0) {
+              tmp[t4][(_PB_NL-1)] = SCALAR_VAL(0.0);;
+            }
+            if ((_PB_NL+1)%2 == 0) {
+              tmp[t4][_PB_NL] = SCALAR_VAL(0.0);;
+            }
+          }
         }
-        if (t3 <= _PB_NJ-1) {
-          tmp[t2][t3] = SCALAR_VAL(0.0);;
+        if ((_PB_NJ == _PB_NL) && (2*t3 == _PB_NJ-1)) {
+          for (t4=8*t2;t4<=min(_PB_NI-1,8*t2+7);t4++) {
+            if ((_PB_NJ+1)%2 == 0) {
+              D[t4][(_PB_NJ-1)] *= beta;;
+            }
+            if ((_PB_NJ+1)%2 == 0) {
+              tmp[t4][(_PB_NJ-1)] = SCALAR_VAL(0.0);;
+            }
+          }
+        }
+        if ((_PB_NJ <= _PB_NL-1) && (2*t3 == _PB_NJ-1)) {
+          for (t4=8*t2;t4<=min(_PB_NI-1,8*t2+7);t4++) {
+            if ((_PB_NJ+1)%2 == 0) {
+              D[t4][(_PB_NJ-1)] *= beta;;
+            }
+            if ((_PB_NJ+1)%2 == 0) {
+              tmp[t4][(_PB_NJ-1)] = SCALAR_VAL(0.0);;
+            }
+            if ((_PB_NJ+1)%2 == 0) {
+              D[t4][_PB_NJ] *= beta;;
+            }
+          }
+        }
+        if (t3 <= min(floord(_PB_NJ-2,2),floord(_PB_NL-2,2))) {
+          for (t4=8*t2;t4<=min(_PB_NI-1,8*t2+7);t4++) {
+            lbv=2*t3;
+            ubv=2*t3+1;
+#pragma ivdep
+#pragma vector always
+            for (t5=lbv;t5<=ubv;t5++) {
+              D[t4][t5] *= beta;;
+              tmp[t4][t5] = SCALAR_VAL(0.0);;
+            }
+          }
+        }
+        if ((t3 <= floord(_PB_NJ-1,2)) && (t3 >= ceild(_PB_NL,2))) {
+          for (t4=8*t2;t4<=min(_PB_NI-1,8*t2+7);t4++) {
+            lbv=2*t3;
+            ubv=min(_PB_NJ-1,2*t3+1);
+#pragma ivdep
+#pragma vector always
+            for (t5=lbv;t5<=ubv;t5++) {
+              tmp[t4][t5] = SCALAR_VAL(0.0);;
+            }
+          }
+        }
+        if ((t3 <= floord(_PB_NL-1,2)) && (t3 >= ceild(_PB_NJ,2))) {
+          for (t4=8*t2;t4<=min(_PB_NI-1,8*t2+7);t4++) {
+            lbv=2*t3;
+            ubv=min(_PB_NL-1,2*t3+1);
+#pragma ivdep
+#pragma vector always
+            for (t5=lbv;t5<=ubv;t5++) {
+              D[t4][t5] *= beta;;
+            }
+          }
         }
       }
     }
     if (_PB_NL <= -1) {
-      for (t3=0;t3<=_PB_NJ-1;t3++) {
-        tmp[t2][t3] = SCALAR_VAL(0.0);;
+      for (t3=0;t3<=floord(_PB_NJ-1,2);t3++) {
+        for (t4=8*t2;t4<=min(_PB_NI-1,8*t2+7);t4++) {
+          lbv=2*t3;
+          ubv=min(_PB_NJ-1,2*t3+1);
+#pragma ivdep
+#pragma vector always
+          for (t5=lbv;t5<=ubv;t5++) {
+            tmp[t4][t5] = SCALAR_VAL(0.0);;
+          }
+        }
       }
     }
     if (_PB_NJ <= -1) {
-      for (t3=0;t3<=_PB_NL-1;t3++) {
-        D[t2][t3] *= beta;;
+      for (t3=0;t3<=floord(_PB_NL-1,2);t3++) {
+        for (t4=8*t2;t4<=min(_PB_NI-1,8*t2+7);t4++) {
+          lbv=2*t3;
+          ubv=min(_PB_NL-1,2*t3+1);
+#pragma ivdep
+#pragma vector always
+          for (t5=lbv;t5<=ubv;t5++) {
+            D[t4][t5] *= beta;;
+          }
+        }
       }
     }
   }
   if (_PB_NJ >= 1) {
-    for (t2=0;t2<=_PB_NI-1;t2++) {
-      for (t3=0;t3<=_PB_NJ-1;t3++) {
+    lbp=0;
+    ubp=floord(_PB_NI-1,8);
+#pragma omp parallel for private(lbv,ubv,t3,t4,t5,t6,t7,t8,t9)
+    for (t2=lbp;t2<=ubp;t2++) {
+      for (t3=0;t3<=floord(_PB_NJ-1,2);t3++) {
         if (_PB_NK >= 1) {
-          for (t5=0;t5<=_PB_NK-1;t5++) {
-            tmp[t2][t3] += alpha * A[t2][t5] * B[t5][t3];;
+          for (t5=0;t5<=floord(_PB_NK-1,32);t5++) {
+            for (t6=8*t2;t6<=min(_PB_NI-1,8*t2+7);t6++) {
+              for (t7=2*t3;t7<=min(_PB_NJ-1,2*t3+1);t7++) {
+                for (t9=32*t5;t9<=min(_PB_NK-1,32*t5+31);t9++) {
+                  tmp[t6][t7] += alpha * A[t6][t9] * B[t9][t7];;
+                }
+              }
+            }
           }
         }
         if (_PB_NL >= 1) {
-          for (t5=0;t5<=_PB_NL-1;t5++) {
-            D[t2][t5] += tmp[t2][t3] * C[t3][t5];;
+          for (t5=0;t5<=floord(_PB_NL-1,32);t5++) {
+            for (t6=8*t2;t6<=min(_PB_NI-1,8*t2+7);t6++) {
+              for (t7=2*t3;t7<=min(_PB_NJ-1,2*t3+1);t7++) {
+                lbv=32*t5;
+                ubv=min(_PB_NL-1,32*t5+31);
+#pragma ivdep
+#pragma vector always
+                for (t9=lbv;t9<=ubv;t9++) {
+                  D[t6][t9] += tmp[t6][t7] * C[t7][t9];;
+                }
+              }
+            }
           }
         }
       }

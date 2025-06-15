@@ -1,0 +1,702 @@
+0.017710
+0.019923
+0.010965
+0.008930
+0.011260
+0.008811
+0.008771
+0.008798
+0.008757
+0.010314
+0.008425
+0.007132
+0.007382
+0.008578
+0.012700
+0.006957
+0.007244
+0.006861
+0.006652
+0.009120
+0.005399
+0.007457
+0.005387
+0.011152
+0.017057
+0.006281
+0.005488
+0.007806
+0.007746
+0.005720
+0.005125
+0.009409
+0.005220
+0.008661
+0.017748
+0.008908
+0.016087
+0.009970
+0.016347
+0.015113
+0.018059
+0.005618
+0.016820
+0.006993
+0.016825
+0.005916
+0.014848
+0.008576
+0.016508
+0.005466
+0.016760
+0.007455
+0.005702
+0.015031
+0.007970
+0.015802
+0.011690
+0.015125
+0.005244
+0.014971
+0.007265
+0.016305
+0.006913
+0.014633
+0.008029
+0.011270
+0.008416
+0.013320
+0.009927
+0.012829
+0.009956
+0.013442
+0.008394
+0.013039
+0.015233
+0.008699
+0.015869
+0.007386
+0.014074
+0.006912
+0.016126
+0.008214
+0.012622
+0.007198
+0.014733
+0.008614
+0.018124
+0.014890
+0.016537
+0.014161
+0.012240
+0.020066
+0.009718
+0.016761
+0.012456
+0.017354
+0.018432
+0.014100
+0.012055
+0.016704
+Recherche exhaustive sur 10^2 combinaisons…
+------------------------------------------------------------
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+1 x 1 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+1 x 2 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+1 x 4 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+1 x 8 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+1 x 16 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+1 x 32 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+1 x 64 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+1 x 128 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+1 x 256 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+1 x 512 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+2 x 1 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+2 x 2 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+2 x 4 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+2 x 8 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+2 x 16 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+2 x 32 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+2 x 64 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+2 x 128 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+2 x 256 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+2 x 512 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+4 x 1 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+4 x 2 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+4 x 4 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+4 x 8 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+4 x 16 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+4 x 32 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+4 x 64 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+4 x 128 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+4 x 256 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+4 x 512 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+8 x 1 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+8 x 2 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+8 x 4 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+8 x 8 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+8 x 16 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+8 x 32 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+8 x 64 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+8 x 128 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+8 x 256 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+8 x 512 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+16 x 1 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+16 x 2 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+16 x 4 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+16 x 8 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+16 x 16 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+16 x 32 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+16 x 64 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+16 x 128 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+16 x 256 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+16 x 512 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+32 x 1 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+32 x 2 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+32 x 4 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+32 x 8 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+32 x 16 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+32 x 32 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+32 x 64 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+32 x 128 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+32 x 256 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+32 x 512 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+64 x 1 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+64 x 2 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+64 x 4 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+64 x 8 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+64 x 16 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+64 x 32 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+64 x 64 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+64 x 128 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+64 x 256 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+64 x 512 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+128 x 1 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+128 x 2 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+128 x 4 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+128 x 8 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+128 x 16 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+128 x 32 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+128 x 64 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+128 x 128 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+128 x 256 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+128 x 512 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+256 x 1 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+256 x 2 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+256 x 4 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+256 x 8 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+256 x 16 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+256 x 32 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+256 x 64 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+256 x 128 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+256 x 256 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+256 x 512 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+512 x 1 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+512 x 2 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+512 x 4 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+512 x 8 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+512 x 16 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+512 x 32 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+512 x 64 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+512 x 128 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+512 x 256 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
+Tentative d'exécution de : /home/nfs/otcuser/elmoussaoui/opti_transfo/src/opti_pavages/blas/gemver/opti_run
+512 x 512 : (sortie standard affichée, erreur dans resultP)
+
+============================================================
+Fin de l'exécution.
+============================================================
